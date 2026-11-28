@@ -4,9 +4,9 @@ Site de catálogo de filmes com busca, filtros e player integrado. O catálogo �
 
 ## Fonte da lista
 
-`https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/main/FilmesBR.M3U`
+`https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/main/BRUNOFILMES.M3U`
 
-Quando o arquivo `FilmesBR.M3U` for atualizado no repositório de origem, o BrunoPlay buscará a lista atualizada ao abrir o site.
+Quando o arquivo `BRUNOFILMES.M3U` for atualizado no repositório de origem, o BrunoPlay buscará a lista atualizada ao abrir o site.
 
 ## Publicar com GitHub Pages
 
