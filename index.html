@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <meta name="description" content="BrunoPlay — seu catálogo de filmes.">
+  <title>BrunoPlay — Filmes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="BrunoPlay início"><span class="brand-mark">B</span><span>Bruno<span class="brand-light">Play</span></span></a>
+    <nav><a class="nav-active" href="#catalogo">Início</a><a href="#catalogo">Filmes</a></nav>
+    <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar filme..." autocomplete="off" aria-label="Buscar filme"></label>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-content">
+        <span class="eyebrow"><i></i> SEU CINEMA COMEÇA AQUI</span>
+        <h1>Uma boa história<br>merece <span>tela grande.</span></h1>
+        <p>Encontre seu próximo filme e aproveite.</p>
+        <a class="hero-button" href="#catalogo">Explorar filmes <span>→</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="hero-symbol">B<span>P</span></div><div class="hero-glow"></div></div>
+      <div class="hero-bottom"><span>BRUNOPLAY ORIGINAL EXPERIENCE</span><span>FILMES • ENTRETENIMENTO</span></div>
+    </section>
+
+    <section class="catalog-section" id="catalogo">
+      <div class="section-heading"><div><span class="eyebrow">CATÁLOGO</span><h2>Filmes para assistir</h2><p id="catalog-status">Carregando catálogo...</p></div><span class="count" id="movie-count">— filmes</span></div>
+      <div class="filters"><button class="filter active" data-filter="TODOS">Todos</button><button class="filter" data-filter="FILMES">Filmes</button></div>
+      <div class="movie-grid" id="movie-grid" aria-live="polite"></div>
+      <div class="empty-state" id="empty-state" hidden><span>⌕</span><h3>Nenhum título encontrado</h3><p>Tente buscar por outro nome.</p></div>
+      <div class="load-error" id="load-error" hidden>Não foi possível carregar a lista agora. Atualize a página para tentar novamente.</div>
+    </section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="#"><span class="brand-mark">B</span><span>Bruno<span class="brand-light">Play</span></span></a><span>Catálogo conectado ao repositório Brunocanais.</span></footer>
+
+  <div class="player-modal" id="player-modal" hidden role="dialog" aria-modal="true" aria-label="Reprodutor de filme">
+    <div class="player-panel"><div class="player-top"><div><span class="eyebrow">BRUNOPLAY</span><h2 id="player-title">Reproduzindo</h2></div><button class="close-player" id="close-player" aria-label="Fechar player">×</button></div><video id="video-player" controls playsinline preload="metadata"></video><p class="player-note" id="player-note">Se a reprodução não iniciar, a fonte pode estar indisponível ou não permitir acesso pelo navegador.</p></div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
