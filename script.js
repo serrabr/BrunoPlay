@@ -1,4 +1,4 @@
-const PLAYLIST_URL = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/main/FilmesBR.M3U";
+const PLAYLIST_URL = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/main/BRUNOFILMES.M3U";
 const grid = document.querySelector("#movie-grid");
 const search = document.querySelector("#search");
 const count = document.querySelector("#movie-count");
