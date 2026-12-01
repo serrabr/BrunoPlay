@@ -165,6 +165,28 @@ function getGroups(term = "") {
   if (movies.length) groups.push({ name: "Filmes", items: sortNewest(movies) });
   return groups;
 }
+function closeGenreMenu() {
+  const dropdown = document.querySelector("#genres-dropdown");
+  const trigger = document.querySelector("#genres-trigger");
+  dropdown.hidden = true;
+  trigger.setAttribute("aria-expanded", "false");
+}
+function renderGenreMenu() {
+  const dropdown = document.querySelector("#genres-dropdown");
+  dropdown.innerHTML = "";
+  for (const group of getGroups()) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "genre-dropdown-item";
+    item.setAttribute("role", "menuitem");
+    item.textContent = group.name;
+    item.addEventListener("click", () => {
+      closeGenreMenu();
+      openCategory(group.name);
+    });
+    dropdown.append(item);
+  }
+}
 function openCategory(name) {
   selectedCategory = name;
   currentPage = 1;
