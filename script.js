@@ -36,7 +36,7 @@ function parseM3U(source) {
       title: displayTitle || attr("tvg-name") || "Sem título",
       year: yearMatch ? Number(yearMatch[1]) : null,
       logo: attr("tvg-logo"),
-      group: attr("group-title") || "Outros",
+      group: (attr("group-title").trim() || "Outros"),
       url: line,
       order: order++
     });
@@ -134,24 +134,26 @@ const CATEGORY_ORDER = [
   "Filmes - Terror",
   "Filmes - Thriller"
 ];
+function normalizeCategory(value) {
+  return value.trim().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
+}
 function getGroups(term = "") {
   const normalized = term.toLocaleLowerCase("pt-BR");
   if (normalized) {
-    return [{
-      name: "Filmes",
-      items: sortNewest(movies.filter(movie =>
-        movie.title.toLocaleLowerCase("pt-BR").includes(normalized)
-      ))
-    }].filter(group => group.items.length);
+    const results = sortNewest(movies.filter(movie =>
+      movie.title.toLocaleLowerCase("pt-BR").includes(normalized)
+    ));
+    return results.length ? [{ name: "Filmes", items: results }] : [];
   }
 
   const available = [...new Set(movies.map(movie => movie.group))]
-    .filter(group => group !== "Filmes");
+    .filter(group => normalizeCategory(group) !== "filmes");
+  const orderedNames = CATEGORY_ORDER.map(normalizeCategory);
   const ordered = [
-    ...CATEGORY_ORDER.filter(group => available.includes(group)),
-    ...available.filter(group => !CATEGORY_ORDER.includes(group)).sort((a, b) =>
-      a.localeCompare(b, "pt-BR")
-    )
+    ...available.filter(group => orderedNames.includes(normalizeCategory(group)))
+      .sort((a, b) => orderedNames.indexOf(normalizeCategory(a)) - orderedNames.indexOf(normalizeCategory(b))),
+    ...available.filter(group => !orderedNames.includes(normalizeCategory(group)))
+      .sort((a, b) => a.localeCompare(b, "pt-BR"))
   ];
   const groups = [];
   const launches = sortNewest(movies.filter(movie => movie.year === 2026));
@@ -212,10 +214,11 @@ function renderCategories() {
 function renderCategoryPage() {
   if (!selectedCategory) return;
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
-  const all = sortNewest(movies.filter(movie =>
-    (selectedCategory === "Filmes" || movie.group === selectedCategory) &&
-    movie.title.toLocaleLowerCase("pt-BR").includes(term)
-  ));
+  const all = sortNewest(movies.filter(movie => {
+    const belongs = selectedCategory === "Filmes" ||
+      (selectedCategory === "Lançamentos 2026" ? movie.year === 2026 : movie.group === selectedCategory);
+    return belongs && movie.title.toLocaleLowerCase("pt-BR").includes(term);
+  }));
   const totalPages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
   currentPage = Math.min(Math.max(1, currentPage), totalPages);
   const start = (currentPage - 1) * PAGE_SIZE;
