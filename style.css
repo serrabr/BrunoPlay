@@ -76,3 +76,23 @@ footer{border-top:1px solid var(--line);padding:24px clamp(20px,6vw,88px);displa
 
 /* Correção definitiva: seis pôsteres na página inicial em desktop */
 @media (min-width:901px){#category-rows .category-preview-grid{grid-template-columns:repeat(6,minmax(0,1fr)) !important}}
+
+
+/* Menu suspenso de gêneros */
+.main-nav{align-items:center}
+.genre-menu-wrap{position:relative}
+.genre-menu-trigger{display:inline-flex;align-items:center;gap:8px;padding:10px 0;border:0;background:transparent;color:#9da4b3;font:500 14px "DM Sans",sans-serif;cursor:pointer}
+.genre-menu-trigger:hover,.genre-menu-trigger[aria-expanded="true"]{color:#fff}
+.genre-chevron{font-size:11px;transition:transform .18s}
+.genre-menu-trigger[aria-expanded="true"] .genre-chevron{transform:rotate(180deg)}
+.genre-dropdown{position:absolute;top:calc(100% + 17px);left:-16px;z-index:30;width:250px;max-height:min(65vh,480px);overflow-y:auto;padding:7px;background:#141923;border:1px solid rgba(255,255,255,.12);border-radius:11px;box-shadow:0 16px 42px rgba(0,0,0,.48)}
+.genre-dropdown[hidden]{display:none}
+.genre-dropdown-item{display:block;width:100%;padding:11px 12px;border:0;border-radius:7px;background:transparent;color:#d8deea;text-align:left;font:500 13px "DM Sans",sans-serif;cursor:pointer}
+.genre-dropdown-item:hover,.genre-dropdown-item:focus-visible{background:rgba(168,240,90,.12);color:var(--accent);outline:none}
+@media(max-width:700px){
+  .topbar nav.main-nav{display:flex;gap:14px;margin-left:auto}
+  .topbar nav.main-nav>a{display:none}
+  .genre-menu-trigger{font-size:13px}
+  .genre-dropdown{left:auto;right:-4px;top:calc(100% + 13px);width:min(260px,76vw);max-height:65vh}
+  .search-wrap{margin-left:0;width:min(190px,43vw)}
+}
