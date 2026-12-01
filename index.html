@@ -14,24 +14,28 @@
 <body>
   <header class="topbar">
     <a class="brand" href="#" aria-label="BrunoPlay início"><span class="brand-mark">B</span><span>Bruno<span class="brand-light">Play</span></span></a>
-    <nav><a class="nav-active" href="#catalogo">Início</a><a href="#catalogo">Filmes</a></nav>
+    <nav><a class="nav-active" href="#catalogo">Início</a><a href="#categorias">Categorias</a></nav>
     <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar filme..." autocomplete="off" aria-label="Buscar filme"></label>
   </header>
 
   <main>
-    <section class="hero">
-      <div class="hero-content">
-        <span class="eyebrow"><i></i> SEU CINEMA COMEÇA AQUI</span>
-        <h1>Uma boa história<br>merece <span>tela grande.</span></h1>
-        <p>Encontre seu próximo filme e aproveite.</p>
-        <a class="hero-button" href="#catalogo">Explorar filmes <span>→</span></a>
-      </div>
-      <div class="hero-art" aria-hidden="true"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="hero-symbol">B<span>P</span></div><div class="hero-glow"></div></div>
-      <div class="hero-bottom"><span>BRUNOPLAY ORIGINAL EXPERIENCE</span><span>FILMES • ENTRETENIMENTO</span></div>
+    <section class="featured" id="featured" aria-label="Filme em destaque">
+      <div class="featured-backdrop" id="featured-backdrop"></div><div class="featured-shade"></div>
+      <div class="featured-content">
+        <span class="featured-kicker"><i></i> DESTAQUE BRUNOPLAY</span>
+        <span class="featured-label" id="featured-category">EM DESTAQUE</span>
+        <h1 id="featured-title">Seu próximo filme começa aqui.</h1>
+        <p id="featured-description">Explore o catálogo e descubra sua próxima história.</p>
+        <div class="featured-actions"><button class="featured-play" id="featured-play" type="button">▶ <span>Assistir agora</span></button><a class="featured-more" href="#categorias">Explorar catálogo <span>→</span></a></div>
+      </div><div class="featured-index">BRUNOPLAY <b>•</b> CINEMA EM CASA</div>
+    </section>
+    <section class="shelves-section" id="categorias">
+      <div class="shelves-heading"><div><span class="eyebrow">ESCOLHIDOS PARA VOCÊ</span><h2>Explore por categoria</h2></div><span class="shelves-hint">Deslize para descobrir <span>→</span></span></div>
+      <div id="category-rows" class="category-rows"></div>
     </section>
 
     <section class="catalog-section" id="catalogo">
-      <div class="section-heading"><div><span class="eyebrow">CATÁLOGO</span><h2>Filmes para assistir</h2><p id="catalog-status">Carregando catálogo...</p></div><span class="count" id="movie-count">— filmes</span></div>
+      <div class="section-heading"><div><span class="eyebrow">CATÁLOGO</span><h2>Todo o catálogo</h2><p id="catalog-status">Carregando catálogo...</p></div><span class="count" id="movie-count">— filmes</span></div>
       <div class="filters"><button class="filter active" data-filter="TODOS">Todos</button><button class="filter" data-filter="FILMES">Filmes</button></div>
       <div class="movie-grid" id="movie-grid" aria-live="polite"></div>
       <button class="load-more" id="load-more" type="button" hidden>Carregar mais filmes</button>
