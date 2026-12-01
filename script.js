@@ -266,10 +266,18 @@ document.querySelector("#next-page").addEventListener("click", () => { currentPa
 for (const id of ["home-brand", "home-link", "footer-home"]) {
   document.querySelector("#" + id).addEventListener("click", event => { event.preventDefault(); showHome(); });
 }
-document.querySelector("#categories-link").addEventListener("click", event => {
-  event.preventDefault();
-  if (selectedCategory) showHome();
-  document.querySelector("#categorias").scrollIntoView({ behavior: "smooth" });
+const genresTrigger = document.querySelector("#genres-trigger");
+const genresDropdown = document.querySelector("#genres-dropdown");
+genresTrigger.addEventListener("click", () => {
+  const opening = genresDropdown.hidden;
+  genresDropdown.hidden = !opening;
+  genresTrigger.setAttribute("aria-expanded", String(opening));
+});
+document.addEventListener("click", event => {
+  if (!event.target.closest(".genre-menu-wrap")) closeGenreMenu();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeGenreMenu();
 });
 search.addEventListener("input", () => {
   if (selectedCategory) { currentPage = 1; renderCategoryPage(); }
@@ -285,6 +293,7 @@ async function loadCatalog() {
     setFeatured(movies[0]);
     loadError.hidden = true;
     renderCategories();
+    renderGenreMenu();
   } catch (error) {
     console.error("Falha ao carregar a lista M3U:", error);
     loadError.hidden = false;
