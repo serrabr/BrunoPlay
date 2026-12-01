@@ -170,7 +170,7 @@ function renderCategories() {
     header.append(title, view);
     const preview = document.createElement("div");
     preview.className = "category-preview-grid";
-    group.items.slice(0, 4).forEach(movie => preview.append(createMovieCard(movie)));
+    group.items.slice(0, 6).forEach(movie => preview.append(createMovieCard(movie)));
     section.append(header, preview);
     categoryRows.append(section);
   }
