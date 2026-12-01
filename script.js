@@ -125,15 +125,43 @@ function createMovieCard(movie) {
   });
   return card;
 }
+const CATEGORY_ORDER = [
+  "Filmes - Aventura",
+  "Filmes - Ação",
+  "Filmes - Crime",
+  "Filmes - Ficção científica",
+  "Filmes - Guerra",
+  "Filmes - Terror",
+  "Filmes - Thriller"
+];
 function getGroups(term = "") {
   const normalized = term.toLocaleLowerCase("pt-BR");
-  const groups = [...new Set(movies.map(movie => movie.group))];
-  return groups.map(group => ({
-    name: group,
-    items: sortNewest(movies.filter(movie =>
-      movie.group === group && movie.title.toLocaleLowerCase("pt-BR").includes(normalized)
-    ))
-  })).filter(group => group.items.length);
+  if (normalized) {
+    return [{
+      name: "Filmes",
+      items: sortNewest(movies.filter(movie =>
+        movie.title.toLocaleLowerCase("pt-BR").includes(normalized)
+      ))
+    }].filter(group => group.items.length);
+  }
+
+  const available = [...new Set(movies.map(movie => movie.group))]
+    .filter(group => group !== "Filmes");
+  const ordered = [
+    ...CATEGORY_ORDER.filter(group => available.includes(group)),
+    ...available.filter(group => !CATEGORY_ORDER.includes(group)).sort((a, b) =>
+      a.localeCompare(b, "pt-BR")
+    )
+  ];
+  const groups = [];
+  const launches = sortNewest(movies.filter(movie => movie.year === 2026));
+  if (launches.length) groups.push({ name: "Lançamentos 2026", items: launches });
+  for (const group of ordered) {
+    const items = sortNewest(movies.filter(movie => movie.group === group));
+    if (items.length) groups.push({ name: group, items });
+  }
+  if (movies.length) groups.push({ name: "Filmes", items: sortNewest(movies) });
+  return groups;
 }
 function openCategory(name) {
   selectedCategory = name;
@@ -185,7 +213,8 @@ function renderCategoryPage() {
   if (!selectedCategory) return;
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
   const all = sortNewest(movies.filter(movie =>
-    movie.group === selectedCategory && movie.title.toLocaleLowerCase("pt-BR").includes(term)
+    (selectedCategory === "Filmes" || movie.group === selectedCategory) &&
+    movie.title.toLocaleLowerCase("pt-BR").includes(term)
   ));
   const totalPages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
   currentPage = Math.min(Math.max(1, currentPage), totalPages);
