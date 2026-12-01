@@ -13,8 +13,8 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="BrunoPlay início"><span class="brand-mark">B</span><span>Bruno<span class="brand-light">Play</span></span></a>
-    <nav><a class="nav-active" href="#catalogo">Início</a><a href="#categorias">Categorias</a></nav>
+    <a class="brand" href="#" id="home-brand" aria-label="BrunoPlay início"><span class="brand-mark">B</span><span>Bruno<span class="brand-light">Play</span></span></a>
+    <nav><a class="nav-active" href="#" id="home-link">Início</a><a href="#categorias" id="categories-link">Categorias</a></nav>
     <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar filme..." autocomplete="off" aria-label="Buscar filme"></label>
   </header>
 
@@ -29,22 +29,28 @@
         <div class="featured-actions"><button class="featured-play" id="featured-play" type="button">▶ <span>Assistir agora</span></button><a class="featured-more" href="#categorias">Explorar catálogo <span>→</span></a></div>
       </div><div class="featured-index">BRUNOPLAY <b>•</b> CINEMA EM CASA</div>
     </section>
+
     <section class="shelves-section" id="categorias">
-      <div class="shelves-heading"><div><span class="eyebrow">ESCOLHIDOS PARA VOCÊ</span><h2>Explore por categoria</h2></div><span class="shelves-hint">Deslize para descobrir <span>→</span></span></div>
+      <div class="shelves-heading"><div><span class="eyebrow">ESCOLHIDOS PARA VOCÊ</span><h2>Explore por categoria</h2><p class="section-subtitle">Escolha uma categoria para abrir o catálogo completo.</p></div></div>
       <div id="category-rows" class="category-rows"></div>
     </section>
 
-    <section class="catalog-section" id="catalogo">
-      <div class="section-heading"><div><span class="eyebrow">CATÁLOGO</span><h2>Todo o catálogo</h2><p id="catalog-status">Carregando catálogo...</p></div><span class="count" id="movie-count">— filmes</span></div>
-      <div class="filters"><button class="filter active" data-filter="TODOS">Todos</button><button class="filter" data-filter="FILMES">Filmes</button></div>
-      <div class="movie-grid" id="movie-grid" aria-live="polite"></div>
-      <button class="load-more" id="load-more" type="button" hidden>Carregar mais filmes</button>
-      <div class="empty-state" id="empty-state" hidden><span>⌕</span><h3>Nenhum título encontrado</h3><p>Tente buscar por outro nome.</p></div>
-      <div class="load-error" id="load-error" hidden>Não foi possível carregar a lista agora. Atualize a página para tentar novamente.</div>
+    <section class="category-page" id="category-page" hidden>
+      <button class="back-categories" id="back-categories" type="button">← Voltar às categorias</button>
+      <div class="section-heading"><div><span class="eyebrow">CATÁLOGO POR CATEGORIA</span><h2 id="category-page-title">Categoria</h2><p id="category-page-status"></p></div><span class="count" id="category-page-count"></span></div>
+      <div class="movie-grid" id="category-movie-grid" aria-live="polite"></div>
+      <div class="pagination" id="pagination">
+        <button class="page-button" id="previous-page" type="button">← Anterior</button>
+        <span class="page-indicator" id="page-indicator">Página 1 de 1</span>
+        <button class="page-button" id="next-page" type="button">Próxima →</button>
+      </div>
+      <div class="empty-state" id="category-empty" hidden><span>⌕</span><h3>Nenhum título encontrado</h3><p>Tente buscar por outro nome.</p></div>
     </section>
+
+    <div class="load-error" id="load-error" hidden>Não foi possível carregar a lista agora. Atualize a página para tentar novamente.</div>
   </main>
 
-  <footer><a class="brand footer-brand" href="#"><span class="brand-mark">B</span><span>Bruno<span class="brand-light">Play</span></span></a><span>Catálogo conectado ao repositório Brunocanais.</span></footer>
+  <footer><a class="brand footer-brand" href="#" id="footer-home"><span class="brand-mark">B</span><span>Bruno<span class="brand-light">Play</span></span></a><span>Catálogo conectado ao repositório Brunocanais.</span></footer>
 
   <div class="player-modal" id="player-modal" hidden role="dialog" aria-modal="true" aria-label="Reprodutor de filme">
     <div class="player-panel"><div class="player-top"><div><span class="eyebrow">BRUNOPLAY</span><h2 id="player-title">Reproduzindo</h2></div><button class="close-player" id="close-player" aria-label="Fechar player">×</button></div><video id="video-player" controls playsinline preload="metadata"></video><p class="player-note" id="player-note">Se a reprodução não iniciar, a fonte pode estar indisponível ou não permitir acesso pelo navegador.</p></div>
