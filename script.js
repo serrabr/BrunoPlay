@@ -188,6 +188,7 @@ function renderGenreMenu() {
   }
 }
 function openCategory(name) {
+  search.value = "";
   selectedCategory = name;
   currentPage = 1;
   document.querySelector("#featured").hidden = true;
@@ -197,6 +198,7 @@ function openCategory(name) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 function showHome() {
+  search.value = "";
   selectedCategory = null;
   categoryPage.hidden = true;
   document.querySelector("#featured").hidden = false;
