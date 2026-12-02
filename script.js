@@ -11,6 +11,7 @@ const playerTitle = document.querySelector("#player-title");
 const playerNote = document.querySelector("#player-note");
 let movies = [];
 let featuredMovie = null;
+let defaultFeaturedMovie = null;
 let selectedCategory = null;
 let currentPage = 1;
 
@@ -93,6 +94,7 @@ function closePlayer() {
 function createMovieCard(movie) {
   const card = document.createElement("article");
   card.className = "movie-card";
+  card._movie = movie;
   card.tabIndex = 0;
   card.setAttribute("role", "button");
   card.setAttribute("aria-label", "Assistir " + movie.title);
@@ -285,6 +287,22 @@ search.addEventListener("input", () => {
   if (selectedCategory) { currentPage = 1; renderCategoryPage(); }
   else renderCategories();
 });
+// Prévia dinâmica do destaque ao passar o mouse ou navegar pelo teclado.
+categoryRows.addEventListener("pointerover", event => {
+  const card = event.target.closest(".movie-card");
+  if (card && categoryRows.contains(card) && card._movie && card._movie !== featuredMovie && !document.querySelector("#featured").hidden) setFeatured(card._movie);
+});
+categoryRows.addEventListener("pointerleave", () => {
+  if (!document.querySelector("#featured").hidden && defaultFeaturedMovie) setFeatured(defaultFeaturedMovie);
+});
+categoryRows.addEventListener("focusin", event => {
+  const card = event.target.closest(".movie-card");
+  if (card && card._movie && !document.querySelector("#featured").hidden) setFeatured(card._movie);
+});
+categoryRows.addEventListener("focusout", event => {
+  if (!categoryRows.contains(event.relatedTarget) && !document.querySelector("#featured").hidden && defaultFeaturedMovie) setFeatured(defaultFeaturedMovie);
+});
+
 async function loadCatalog() {
   try {
     const response = await fetch(PLAYLIST_URL, { cache: "no-store" });
@@ -292,7 +310,8 @@ async function loadCatalog() {
     movies = parseM3U(await response.text());
     if (!movies.length) throw new Error("Lista sem entradas válidas");
     movies = sortNewest(movies);
-    setFeatured(movies[0]);
+    defaultFeaturedMovie = movies[0];
+    setFeatured(defaultFeaturedMovie);
     loadError.hidden = true;
     renderCategories();
     renderGenreMenu();
