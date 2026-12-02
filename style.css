@@ -100,3 +100,59 @@ footer{border-top:1px solid var(--line);padding:24px clamp(20px,6vw,88px);displa
 
 /* Destaque compacto: metade da altura anterior. */
 .featured{min-height:255px;transition:background-color .25s ease}.featured-content{padding-top:32px;padding-bottom:32px}.featured-label{margin-top:15px}.featured-content h1{font-size:clamp(30px,4.2vw,48px);letter-spacing:-1.5px;margin:9px 0 10px}.featured-content p{font-size:13px;line-height:1.5;margin-bottom:17px}.featured-play,.featured-more{min-height:40px;padding:0 16px}.featured-index{bottom:15px}@media(max-width:700px){.featured{min-height:220px;align-items:center}.featured-content{padding:30px 20px 38px}.featured-content h1{font-size:clamp(27px,8vw,35px);letter-spacing:-1px}.featured-content p{font-size:11px;margin-bottom:13px}.featured-label{margin-top:11px}.featured-play,.featured-more{min-height:37px;padding:0 12px;font-size:11px}.featured-index{font-size:6px;bottom:10px;right:12px}}
+
+/* Cabeçalho mobile em duas linhas: TV ao Vivo sempre acessível */
+@media(max-width:700px){
+  .topbar{
+    height:auto;
+    min-height:0;
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    grid-template-areas:"brand search" "nav nav";
+    align-items:center;
+    column-gap:14px;
+    row-gap:9px;
+    padding:10px 16px;
+  }
+  .topbar>.brand{grid-area:brand}
+  .topbar>.search-wrap{
+    grid-area:search;
+    width:100%;
+    min-width:0;
+    height:36px;
+    margin:0;
+  }
+  .topbar>nav.main-nav{
+    grid-area:nav;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:10px;
+    width:100%;
+    margin:0;
+  }
+  .topbar nav.main-nav>a{display:none}
+  .topbar nav.main-nav>a[href="tv.html"]{
+    display:inline-flex;
+    align-items:center;
+    min-height:34px;
+    padding:0 13px;
+    border-radius:8px;
+    background:var(--accent);
+    color:#11170b;
+    font-size:12px;
+    font-weight:700;
+    white-space:nowrap;
+  }
+  .topbar nav.main-nav>a[href="tv.html"]:hover{color:#11170b;filter:brightness(1.06)}
+  .genre-menu-trigger{
+    display:inline-flex;
+    align-items:center;
+    min-height:34px;
+    padding:0 12px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:12px;
+  }
+  .genre-dropdown{top:calc(100% + 8px)}
+}
