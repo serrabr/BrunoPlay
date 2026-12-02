@@ -1,4 +1,4 @@
-const PLAYLIST_URL = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/main/BRUNOFILMES.M3U";
+const PLAYLIST_URL = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/filmescombr.m3u";
 const PAGE_SIZE = 20;
 const search = document.querySelector("#search");
 const categoryRows = document.querySelector("#category-rows");
