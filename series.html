@@ -6,7 +6,7 @@
 <title>BrunoPlay — Séries</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="series.css?v=series-main-1">
+<link rel="stylesheet" href="series.css?v=counts-1">
 </head>
 <body>
 <header class="topbar">
@@ -18,11 +18,12 @@
   <section class="hero">
     <div><span class="eyebrow">SUA PRÓXIMA MARATONA COMEÇA AQUI</span><h1>Grandes histórias.<br><em>Temporadas completas.</em></h1>
     <p>Explore as séries, escolha uma temporada e selecione seu episódio.</p>
-    <div class="stats"><span><b id="series-count">—</b> séries</span><span><b id="episode-count">—</b> episódios</span></div></div>
+    </div>
     <div class="hero-mark">S</div>
   </section>
   <section id="catalog-view">
     <div class="section-head"><div><span class="eyebrow">BIBLIOTECA BRUNOPLAY</span><h2>Encontre sua série</h2><p id="status" role="status">Carregando o índice leve de séries…</p></div>
+      <div class="catalog-counts"><div class="series-counter"><span class="counter-icon">▤</span><div><strong id="series-count">—</strong><span>séries disponíveis</span></div></div><div class="episode-counter"><strong id="episode-count">—</strong><span>episódios</span></div></div>
       <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Buscar série…" autocomplete="off"></label></div>
     <div id="grid" class="grid"></div>
     <button id="load-more" class="load-more" hidden>Carregar mais séries</button>
