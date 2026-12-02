@@ -96,3 +96,7 @@ footer{border-top:1px solid var(--line);padding:24px clamp(20px,6vw,88px);displa
   .genre-dropdown{left:auto;right:-4px;top:calc(100% + 13px);width:min(260px,76vw);max-height:65vh}
   .search-wrap{margin-left:0;width:min(190px,43vw)}
 }
+
+
+/* Destaque compacto: metade da altura anterior. */
+.featured{min-height:255px;transition:background-color .25s ease}.featured-content{padding-top:32px;padding-bottom:32px}.featured-label{margin-top:15px}.featured-content h1{font-size:clamp(30px,4.2vw,48px);letter-spacing:-1.5px;margin:9px 0 10px}.featured-content p{font-size:13px;line-height:1.5;margin-bottom:17px}.featured-play,.featured-more{min-height:40px;padding:0 16px}.featured-index{bottom:15px}@media(max-width:700px){.featured{min-height:220px;align-items:center}.featured-content{padding:30px 20px 38px}.featured-content h1{font-size:clamp(27px,8vw,35px);letter-spacing:-1px}.featured-content p{font-size:11px;margin-bottom:13px}.featured-label{margin-top:11px}.featured-play,.featured-more{min-height:37px;padding:0 12px;font-size:11px}.featured-index{font-size:6px;bottom:10px;right:12px}}
