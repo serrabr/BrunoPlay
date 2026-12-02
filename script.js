@@ -415,6 +415,7 @@ async function loadCatalog() {
     movies = parseM3U(await response.text());
     if (!movies.length) throw new Error("Lista sem entradas válidas");
     movies = sortNewest(movies);
+    document.querySelector("#movie-count").textContent = movies.length.toLocaleString("pt-BR");
     defaultFeaturedMovie = movies.find(movie => movie.title.toLocaleLowerCase("pt-BR") === "a odisseia (2026)".toLocaleLowerCase("pt-BR")) || movies[0];
     setFeatured(defaultFeaturedMovie);
     loadError.hidden = true;
