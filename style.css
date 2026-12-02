@@ -74,9 +74,6 @@ footer{border-top:1px solid var(--line);padding:24px clamp(20px,6vw,88px);displa
 @media(min-width:701px) and (max-width:900px){.category-preview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.category-preview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}}
 
-/* Correção definitiva: seis pôsteres na página inicial em desktop */
-@media (min-width:901px){#category-rows .category-preview-grid{grid-template-columns:repeat(6,minmax(0,1fr)) !important}}
-
 
 /* Menu suspenso de gêneros */
 .main-nav{align-items:center}
@@ -279,3 +276,8 @@ footer{border-top:1px solid var(--line);padding:24px clamp(20px,6vw,88px);displa
   #category-rows .category-preview-grid .movie-title{font-size:11px}
   #category-rows .category-preview-grid .movie-meta{font-size:9px}
 }
+
+
+/* Grade da página inicial: 8 colunas no desktop e 4 no celular */
+@media (min-width:901px){#category-rows .category-preview-grid{grid-template-columns:repeat(8,minmax(0,1fr)) !important}}
+@media (max-width:700px){#category-rows .category-preview-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:18px 9px}}
