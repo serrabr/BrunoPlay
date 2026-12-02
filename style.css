@@ -254,3 +254,6 @@ footer{border-top:1px solid var(--line);padding:24px clamp(20px,6vw,88px);displa
   .featured-content{width:78%;padding:16px 30px}
   .featured-content h1{font-size:clamp(25px,3.6vw,34px)}
 }
+
+/* Contador do catálogo de filmes */
+.catalog-counter{display:flex;align-items:center;gap:13px;padding:10px 0 5px}.counter-icon{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(168,240,90,.28);border-radius:11px;color:var(--accent);font-size:23px;background:rgba(168,240,90,.07)}.catalog-counter>div{display:flex;flex-direction:column;gap:1px}.catalog-counter strong{font:700 27px/1 Outfit,sans-serif;color:var(--accent);letter-spacing:-.6px}.catalog-counter span:last-child{font-size:11px;color:var(--muted)}@media(max-width:600px){.shelves-heading{align-items:center;gap:14px}.catalog-counter{gap:8px}.counter-icon{width:35px;height:35px;font-size:19px}.catalog-counter strong{font-size:22px}.catalog-counter span:last-child{font-size:9px}}
