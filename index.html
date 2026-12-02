@@ -9,12 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=mobile-tv-menu-1">
+  <link rel="stylesheet" href="style.css?v=main-rollout-1">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#" id="home-brand" aria-label="BrunoPlay início"><span class="brand-mark">B</span><span>Bruno<span class="brand-light">Play</span></span></a>
-    <nav class="main-nav"><a class="nav-active" href="#" id="home-link">Início</a><a href="tv.html">TV ao Vivo</a><div class="genre-menu-wrap"><button class="genre-menu-trigger" id="genres-trigger" type="button" aria-haspopup="true" aria-expanded="false">Gêneros <span class="genre-chevron">▾</span></button><div class="genre-dropdown" id="genres-dropdown" role="menu" hidden></div></div></nav>
+    <nav class="main-nav"><a class="nav-active" href="#" id="home-link">Início</a><a href="tv.html">TV ao Vivo</a><a href="series.html">Séries</a><div class="genre-menu-wrap"><button class="genre-menu-trigger" id="genres-trigger" type="button" aria-haspopup="true" aria-expanded="false">Gêneros <span class="genre-chevron">▾</span></button><div class="genre-dropdown" id="genres-dropdown" role="menu" hidden></div></div></nav>
     <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar filme..." autocomplete="off" aria-label="Buscar filme"></label>
   </header>
 
@@ -52,9 +52,25 @@
 
   <footer><a class="brand footer-brand" href="#" id="footer-home"><span class="brand-mark">B</span><span>Bruno<span class="brand-light">Play</span></span></a><span>Catálogo conectado ao repositório Brunocanais.</span></footer>
 
-  <div class="player-modal" id="player-modal" hidden role="dialog" aria-modal="true" aria-label="Reprodutor de filme">
-    <div class="player-panel"><div class="player-top"><div><span class="eyebrow">BRUNOPLAY</span><h2 id="player-title">Reproduzindo</h2></div><button class="close-player" id="close-player" aria-label="Fechar player">×</button></div><video id="video-player" controls playsinline preload="metadata"></video><p class="player-note" id="player-note">Se a reprodução não iniciar, a fonte pode estar indisponível ou não permitir acesso pelo navegador.</p></div>
+  <div class="player-modal" id="player-modal" hidden role="dialog" aria-modal="true" aria-label="Detalhes do filme">
+    <div class="player-panel">
+      <div class="player-top"><span class="eyebrow">BRUNOPLAY • DETALHES DO FILME</span><button class="close-player" id="close-player" aria-label="Fechar">×</button></div>
+      <section class="movie-details" id="movie-details">
+        <img class="details-poster" id="details-poster" alt="Pôster do filme">
+        <div class="details-info">
+          <h2 id="player-title">Título do filme</h2>
+          <div class="details-meta" id="details-meta"></div>
+          <p class="details-description" id="details-description"></p>
+        </div>
+      </section>
+      <button class="details-play" id="details-play" type="button">▶ <span>Assistir agora</span></button>
+      <section class="playback-section" id="playback-section" hidden>
+        <div class="playback-heading"><strong id="playback-title"></strong><button class="details-back" id="details-back" type="button">← Voltar aos detalhes</button></div>
+        <video id="video-player" controls playsinline preload="metadata"></video>
+        <p class="player-note" id="player-note">Se a reprodução não iniciar, a fonte pode estar indisponível ou não permitir acesso pelo navegador.</p>
+      </section>
+    </div>
   </div>
-  <script src="script.js?v=filmescombr-m3u-2"></script>
+  <script src="script.js?v=filmes-details-main-1"></script>
 </body>
 </html>
