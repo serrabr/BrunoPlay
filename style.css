@@ -268,3 +268,14 @@ footer{border-top:1px solid var(--line);padding:24px clamp(20px,6vw,88px);displa
   .movie-title{font-size:11px}
   .movie-meta{font-size:9px}
 }
+
+
+/* Grade correta da página inicial: 8 pôsteres no desktop e 4 no celular */
+@media (min-width:901px){
+  #category-rows .category-preview-grid{grid-template-columns:repeat(8,minmax(0,1fr)) !important}
+}
+@media (max-width:700px){
+  #category-rows .category-preview-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:18px 9px}
+  #category-rows .category-preview-grid .movie-title{font-size:11px}
+  #category-rows .category-preview-grid .movie-meta{font-size:9px}
+}
