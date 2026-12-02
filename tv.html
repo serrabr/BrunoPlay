@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#090a18">
+<meta name="description" content="BrunoPlay TV — canais ao vivo organizados por categoria."><title>TV ao Vivo — BrunoPlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tv.css?v=10"><script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script><script src="tv.js?v=12" defer></script>
+</head>
+<body>
+<header class="tv-topbar">
+<a class="back-link" href="index.html" aria-label="Voltar aos filmes">‹</a>
+<a class="brand" href="index.html"><span class="brand-mark">B</span><span>Bruno<span class="brand-light">Play</span></span></a>
+<span class="topbar-divider">|</span><span class="topbar-section">TV ao Vivo</span>
+<span class="live-indicator"><i></i> AO VIVO</span>
+</header>
+<main class="tv-workspace">
+<aside class="category-panel">
+<div class="panel-heading"><span>CATEGORIAS</span><span class="panel-count" id="category-total">—</span></div>
+<div class="category-filters" id="category-filters" aria-label="Categorias de canais"></div>
+</aside>
+<section class="channel-panel">
+<div class="channel-heading"><div class="panel-heading"><span id="selected-category-title">TODOS OS CANAIS</span><span class="panel-count" id="channel-count">Carregando...</span></div><label class="channel-search-wrap"><span class="search-icon" aria-hidden="true">⌕</span><input id="channel-search" class="channel-search" type="search" placeholder="Buscar canal pelo nome..." autocomplete="off" aria-label="Buscar canal pelo nome"></label></div>
+<div class="channel-grid" id="channel-grid"></div>
+<div class="empty-state" id="empty-state" hidden><h3 id="empty-title">Nenhum canal nesta categoria</h3><p id="empty-description">Selecione outra categoria para ver os canais disponíveis.</p></div>
+<div class="load-error" id="load-error" hidden>Não foi possível carregar a playlist. Tente atualizar a página.</div>
+</section>
+<section class="player-panel" id="player-section">
+<div class="player-heading"><div><span class="eyebrow">REPRODUZINDO AGORA</span><h2 id="playing-name">Escolha um canal</h2></div><span class="player-status" id="player-status">AGUARDANDO</span></div>
+<div class="video-frame"><video id="tv-player" controls playsinline></video><div class="video-placeholder" id="video-placeholder"><div class="tv-symbol">▶</div><strong>Selecione um canal</strong><span>A transmissão aparecerá aqui.</span></div></div>
+<div class="player-details"><strong id="player-channel-name">BrunoPlay TV</strong><div class="channel-navigation"><button type="button" id="previous-channel" disabled>‹ Canal anterior</button><button type="button" id="next-channel" disabled>Próximo canal ›</button></div><p class="player-message" id="player-message">Escolha um canal na lista para começar a assistir.</p></div>
+<div class="epg-card" id="epg-card" aria-live="polite"><div class="epg-topline"><span class="epg-label">GUIA DE PROGRAMAÇÃO</span><span class="epg-source">EPG</span></div><div class="epg-now" id="epg-now">Selecione um canal para consultar a programação.</div><div class="epg-progress-track" id="epg-progress-track" hidden><span id="epg-progress"></span></div><div class="epg-times" id="epg-times" hidden></div><div class="epg-next" id="epg-next" hidden></div><div class="epg-foot" id="epg-foot">Grade prevista • Atualização automática da fonte</div></div>
+</section>
+</main>
+<footer><a class="brand footer-brand" href="index.html"><span class="brand-mark">B</span><span>Bruno<span class="brand-light">Play</span></span></a><span>TV ao Vivo • Lista conectada ao repositório Brunocanais.</span></footer>
+</body></html>
