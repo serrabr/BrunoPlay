@@ -2,21 +2,39 @@
   "use strict";
   const DATA_ROOT = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/main/catalog/";
   const $ = (id) => document.getElementById(id);
-  const state = { index: null, current: null, season: null, detailCache: new Map(), visibleCount: 100 };
+  const state = { index: null, current: null, season: null, detailCache: new Map(), page: 1, pageSize: 30 };
   const grid = $("grid"), search = $("search");
   const safe = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function showCatalogStatus(message) { $("status").textContent = message; }
   function renderGrid() {
     const term = search.value.trim().toLocaleLowerCase("pt-BR");
     const items = (state.index?.series || []).filter(s => s.title.toLocaleLowerCase("pt-BR").includes(term));
-    const visible = items.slice(0, state.visibleCount);
+    const totalPages = Math.max(1, Math.ceil(items.length / state.pageSize));
+    state.page = Math.min(state.page, totalPages);
+    const start = (state.page - 1) * state.pageSize;
+    const visible = items.slice(start, start + state.pageSize);
     grid.innerHTML = visible.map(s => {
       const image = s.poster ? '<img loading="lazy" src="'+safe(s.poster)+'" alt="Capa de '+safe(s.title)+'">' : '<div class="poster-fallback">'+safe(s.title.slice(0,1).toUpperCase())+'</div>';
       return '<article class="series-card" data-id="'+safe(s.id)+'">'+image+'<h3>'+safe(s.title)+'</h3><p>'+s.season_count+' temporadas · '+s.episode_count+' episódios</p></article>';
     }).join("");
     $("empty").hidden = items.length !== 0;
-    $("load-more").hidden = items.length <= state.visibleCount;
-    $("load-more").textContent = "Carregar mais séries (" + (items.length - state.visibleCount).toLocaleString("pt-BR") + " restantes)";
+    renderPagination(totalPages, items.length);
+  }
+  function renderPagination(totalPages, totalItems) {
+    const nav = $("pagination");
+    if (totalItems <= state.pageSize) { nav.innerHTML = ""; nav.hidden = true; return; }
+    nav.hidden = false;
+    const pages = [];
+    const first = Math.max(1, state.page - 2);
+    const last = Math.min(totalPages, first + 4);
+    if (first > 1) pages.push('<button data-page="1">1</button>');
+    if (first > 2) pages.push('<span class="page-ellipsis">…</span>');
+    for (let p = first; p <= last; p++) {
+      pages.push('<button data-page="'+p+'"'+(p === state.page ? ' class="active" aria-current="page"' : '')+'>'+p+'</button>');
+    }
+    if (last < totalPages - 1) pages.push('<span class="page-ellipsis">…</span>');
+    if (last < totalPages) pages.push('<button data-page="'+totalPages+'">'+totalPages+'</button>');
+    nav.innerHTML = '<button class="page-step" data-page="'+(state.page-1)+'" '+(state.page===1?'disabled':'')+'>‹ Anterior</button>'+pages.join("")+'<button class="page-step" data-page="'+(state.page+1)+'" '+(state.page===totalPages?'disabled':'')+'>Próxima ›</button>';
   }
   async function loadSeries(id) {
     const item = state.index.series.find(s => s.id === id);
@@ -73,8 +91,14 @@
   $("back").addEventListener("click", () => { $("detail-view").hidden=true; $("catalog-view").hidden=false; state.current=null; });
   $("close-player").addEventListener("click", () => { $("video").pause(); $("video").removeAttribute("src"); $("video").load(); $("player").hidden=true; });
   $("player").addEventListener("click", e => { if(e.target === $("player")) $("close-player").click(); });
-  search.addEventListener("input", () => { state.visibleCount = 100; renderGrid(); });
-  $("load-more").addEventListener("click", () => { state.visibleCount += 100; renderGrid(); });
+  search.addEventListener("input", () => { state.page = 1; renderGrid(); });
+  $("pagination").addEventListener("click", e => {
+    const button = e.target.closest("button[data-page]");
+    if (!button || button.disabled) return;
+    state.page = Number(button.dataset.page);
+    renderGrid();
+    $("catalog-view").scrollIntoView({behavior:"smooth", block:"start"});
+  });
   async function init() {
     try {
       const response = await fetch(DATA_ROOT+"series-index.json", {cache:"no-store"});
