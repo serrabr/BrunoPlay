@@ -9,6 +9,14 @@ const modal = document.querySelector("#player-modal");
 const video = document.querySelector("#video-player");
 const playerTitle = document.querySelector("#player-title");
 const playerNote = document.querySelector("#player-note");
+const detailsPoster = document.querySelector("#details-poster");
+const detailsMeta = document.querySelector("#details-meta");
+const detailsDescription = document.querySelector("#details-description");
+const detailsPlay = document.querySelector("#details-play");
+const movieDetails = document.querySelector("#movie-details");
+const playbackSection = document.querySelector("#playback-section");
+const playbackTitle = document.querySelector("#playback-title");
+let selectedMovie = null;
 let movies = [];
 let featuredMovie = null;
 let defaultFeaturedMovie = null;
@@ -70,12 +78,100 @@ function setFeatured(movie) {
     ? "linear-gradient(90deg,rgba(7,10,15,.15),transparent),url('" + movie.logo.replaceAll("'", "%27") + "')"
     : "radial-gradient(ellipse at 75% 40%,#354b2a,#111722 65%)";
 }
+const synopsisCache = new Map();
+
+function normalizeMovieText(value) {
+  return value.toLocaleLowerCase("pt-BR")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\(\d{4}\)/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+async function searchWikipediaSynopsis(movie) {
+  const cacheKey = normalizeMovieText(movie.title) + "|" + (movie.year || "");
+  if (synopsisCache.has(cacheKey)) return synopsisCache.get(cacheKey);
+
+  const title = movie.title.replace(/\s*\(\d{4}\)\s*$/, "").trim();
+  const languages = ["pt", "en"];
+
+  for (const language of languages) {
+    try {
+      const api = "https://" + language + ".wikipedia.org/w/api.php";
+      const searchUrl = api + "?action=query&list=search&srsearch=" +
+        encodeURIComponent('"' + title + '"' + (movie.year ? " " + movie.year : "")) +
+        "&srlimit=5&format=json&origin=*";
+      const searchResponse = await fetch(searchUrl);
+      if (!searchResponse.ok) continue;
+      const searchData = await searchResponse.json();
+      const candidates = searchData.query?.search || [];
+
+      for (const candidate of candidates) {
+        const candidateName = normalizeMovieText(candidate.title);
+        const wantedName = normalizeMovieText(title);
+        if (candidateName !== wantedName &&
+            !candidateName.startsWith(wantedName + " ")) continue;
+
+        const pageUrl = api + "?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&titles=" +
+          encodeURIComponent(candidate.title) + "&format=json&origin=*";
+        const pageResponse = await fetch(pageUrl);
+        if (!pageResponse.ok) continue;
+        const pageData = await pageResponse.json();
+        const pages = Object.values(pageData.query?.pages || {});
+        const extract = (pages[0]?.extract || "").replace(/\s+/g, " ").trim();
+        if (extract.length < 100) continue;
+
+        const paragraphs = extract.split(/(?<=[.!?])\s+/);
+        let synopsis = paragraphs.slice(0, 4).join(" ").trim();
+        if (synopsis.length > 650) synopsis = synopsis.slice(0, 647).replace(/\s+\S*$/, "") + "…";
+        synopsisCache.set(cacheKey, synopsis);
+        return synopsis;
+      }
+    } catch (error) {
+      console.warn("Não foi possível buscar a sinopse em " + language + ":", error);
+    }
+  }
+
+  synopsisCache.set(cacheKey, "");
+  return "";
+}
+
+async function loadMovieSynopsis(movie) {
+  const fallback = "Sinopse não encontrada para este título.";
+  detailsDescription.textContent = "Buscando sinopse…";
+  const synopsis = await searchWikipediaSynopsis(movie);
+  if (selectedMovie !== movie || !modal || modal.hidden) return;
+  detailsDescription.textContent = synopsis || fallback;
+}
+
 function openPlayer(movie) {
+  selectedMovie = movie;
   playerTitle.textContent = movie.title;
+  detailsPoster.src = isHttp(movie.logo) ? movie.logo : fallbackPoster();
+  detailsPoster.onerror = () => { detailsPoster.onerror = null; detailsPoster.src = fallbackPoster(); };
+  detailsPoster.alt = "Pôster de " + movie.title;
+  detailsMeta.innerHTML = "";
+  for (const value of [movie.year || "Ano não informado", movie.group || "Categoria não informada"]) {
+    const tag = document.createElement("span");
+    tag.textContent = value;
+    detailsMeta.append(tag);
+  }
+  detailsDescription.textContent = "Buscando sinopse…";
+  movieDetails.hidden = false;
+  detailsPlay.hidden = false;
+  playbackSection.hidden = true;
   playerNote.textContent = "Carregando vídeo…";
   modal.hidden = false;
   document.body.style.overflow = "hidden";
-  video.src = movie.url;
+  loadMovieSynopsis(movie);
+}
+function startPlayback() {
+  if (!selectedMovie) return;
+  movieDetails.hidden = true;
+  detailsPlay.hidden = true;
+  playbackSection.hidden = false;
+  playbackTitle.textContent = selectedMovie.title;
+  playerNote.textContent = "Carregando vídeo…";
+  video.src = selectedMovie.url;
   video.load();
   video.play().then(() => { playerNote.textContent = " "; }).catch(() => {
     playerNote.textContent = "Aperte play para tentar novamente. Se não funcionar, a fonte pode estar indisponível ou bloquear reprodução externa.";
@@ -262,6 +358,15 @@ function renderCategoryPage() {
 }
 document.querySelector("#featured-play").addEventListener("click", () => { if (featuredMovie) openPlayer(featuredMovie); });
 document.querySelector("#close-player").addEventListener("click", closePlayer);
+detailsPlay.addEventListener("click", startPlayback);
+document.querySelector("#details-back").addEventListener("click", () => {
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  playbackSection.hidden = true;
+  movieDetails.hidden = false;
+  detailsPlay.hidden = false;
+});
 modal.addEventListener("click", event => { if (event.target === modal) closePlayer(); });
 document.addEventListener("keydown", event => { if (event.key === "Escape" && !modal.hidden) closePlayer(); });
 document.querySelector("#back-categories").addEventListener("click", showHome);
