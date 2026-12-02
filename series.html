@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b10">
+<title>BrunoPlay — Séries</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="series.css?v=series-main-1">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark">B</span><span>Bruno<span class="light">Play</span></span></a>
+  <nav><a href="index.html">Filmes</a><a href="tv.html">TV ao Vivo</a><a class="active" href="series.html">Séries</a></nav>
+  <span class="top-label"><i></i> CATÁLOGO DE SÉRIES</span>
+</header>
+<main>
+  <section class="hero">
+    <div><span class="eyebrow">SUA PRÓXIMA MARATONA COMEÇA AQUI</span><h1>Grandes histórias.<br><em>Temporadas completas.</em></h1>
+    <p>Explore as séries, escolha uma temporada e selecione seu episódio.</p>
+    <div class="stats"><span><b id="series-count">—</b> séries</span><span><b id="episode-count">—</b> episódios</span></div></div>
+    <div class="hero-mark">S</div>
+  </section>
+  <section id="catalog-view">
+    <div class="section-head"><div><span class="eyebrow">BIBLIOTECA BRUNOPLAY</span><h2>Encontre sua série</h2><p id="status" role="status">Carregando o índice leve de séries…</p></div>
+      <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Buscar série…" autocomplete="off"></label></div>
+    <div id="grid" class="grid"></div>
+    <button id="load-more" class="load-more" hidden>Carregar mais séries</button>
+    <p id="empty" class="empty" hidden>Nenhuma série encontrada.</p>
+  </section>
+  <section id="detail-view" hidden>
+    <button class="back" id="back">← Todas as séries</button>
+    <div class="detail-hero"><img id="poster" alt=""><div><span class="eyebrow">BRUNOPLAY • SÉRIES</span><h2 id="detail-title"></h2><p id="detail-meta"></p><p>Escolha uma temporada e selecione o episódio para assistir.</p></div></div>
+    <div class="season-head"><div><span class="eyebrow">GUIA DE EPISÓDIOS</span><h3>Temporadas</h3></div><div id="seasons" class="season-tabs"></div></div>
+    <div id="episodes" class="episodes"></div>
+  </section>
+</main>
+<footer><span class="brand"><span class="brand-mark">B</span><span>Bruno<span class="light">Play</span></span></span><span>Catálogo conectado ao Brunocanais.</span></footer>
+<div class="player" id="player" hidden><div class="player-panel"><div class="player-head"><div><span class="eyebrow">REPRODUZINDO NO BRUNOPLAY</span><h3 id="playing-title"></h3></div><button id="close-player" aria-label="Fechar">×</button></div><video id="video" controls playsinline preload="metadata"></video><p id="player-note">Se a fonte não iniciar, experimente outra opção de áudio/idioma.</p></div></div>
+<script src="series.js?v=series-main-1"></script>
+</body></html>
