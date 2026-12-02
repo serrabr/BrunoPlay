@@ -6,3 +6,13 @@
 /* Contadores compactos do catálogo de séries */
 .catalog-counts{display:flex;align-items:center;gap:18px;flex-shrink:0}.series-counter{display:flex;align-items:center;gap:11px}.series-counter .counter-icon{width:42px;height:42px;display:grid;place-items:center;border:1px solid #9cb8ff44;border-radius:11px;color:#a9bad7;font-size:22px;background:#9cb8ff0d}.series-counter>div,.episode-counter{display:flex;flex-direction:column;gap:1px}.series-counter strong{font:700 27px/1 Outfit,sans-serif;color:#a9bad7;letter-spacing:-.6px}.series-counter span:last-child,.episode-counter span{font-size:10px;color:var(--muted)}.episode-counter{padding-left:17px;border-left:1px solid var(--line)}.episode-counter strong{font:700 17px/1.3 Outfit,sans-serif;color:#e7edf8}@media(max-width:900px){.catalog-counts{gap:12px}.episode-counter{padding-left:12px}}@media(max-width:650px){.catalog-counts{order:2;justify-content:flex-start}.section-head .search{order:3}.series-counter .counter-icon{width:36px;height:36px;font-size:19px}.series-counter strong{font-size:23px}.episode-counter strong{font-size:15px}}
 
+
+/* Paginação: 30 séries por página */
+.pagination{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;margin:-35px 0 70px}
+.pagination[hidden]{display:none}
+.pagination button{min-width:38px;height:38px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:#111722;color:#cbd3e0;font:600 13px "DM Sans",sans-serif;cursor:pointer}
+.pagination button:hover:not(:disabled),.pagination button.active{background:#dce6f8;color:#111722;border-color:#dce6f8}
+.pagination button:disabled{opacity:.35;cursor:not-allowed}
+.pagination .page-step{padding:0 14px}
+.page-ellipsis{color:var(--muted);padding:0 3px}
+@media(max-width:480px){.pagination{gap:5px}.pagination button{min-width:34px;height:36px;padding:0 8px}.pagination .page-step{font-size:11px;padding:0 9px}}
