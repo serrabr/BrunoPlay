@@ -281,3 +281,21 @@ footer{border-top:1px solid var(--line);padding:24px clamp(20px,6vw,88px);displa
 /* Grade da página inicial: 8 colunas no desktop e 4 no celular */
 @media (min-width:901px){#category-rows .category-preview-grid{grid-template-columns:repeat(8,minmax(0,1fr)) !important}}
 @media (max-width:700px){#category-rows .category-preview-grid{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:18px 9px}}
+
+
+/* Continuar assistindo: fileira independente, sem alterar as grades do catálogo. */
+.continue-section{padding:28px clamp(20px,6vw,88px) 8px}
+.continue-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:16px}
+.continue-heading .eyebrow{color:var(--accent)}
+.continue-heading h2{font:600 23px Outfit,sans-serif;margin:6px 0 0}
+.continue-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.continue-card{display:flex;align-items:center;gap:12px;min-width:0;padding:9px;border:1px solid var(--line);border-radius:10px;background:#11151e;color:var(--text);text-align:left;cursor:pointer}
+.continue-card:hover{border-color:rgba(168,240,90,.55);background:#151b23}
+.continue-card img{width:54px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:#171c26;flex-shrink:0}
+.continue-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:6px}
+.continue-info strong{font:600 13px Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.continue-info small{font-size:10px;color:var(--muted)}
+.continue-progress{height:4px;border-radius:99px;background:#343b46;overflow:hidden}
+.continue-progress i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+@media(max-width:900px){.continue-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.continue-section{padding:22px 16px 4px}.continue-heading h2{font-size:20px}.continue-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.continue-card{gap:8px;padding:7px}.continue-card img{width:43px}.continue-info strong{font-size:11px}.continue-info small{font-size:9px}}
