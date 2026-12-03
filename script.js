@@ -93,6 +93,32 @@ function parseM3U(source) {
   }
   return items;
 }
+let popularity2026 = {};
+function parsePopularity2026(text) {
+ const index = {};
+ for (const line of text.split(/\r?\n/).slice(1)) {
+  const fields = line.split('|').map(value => value.trim());
+  if (fields.length < 5 || Number(fields[3]) !== 2026) continue;
+  const popularity = Number(fields[4]);
+  if (!Number.isFinite(popularity)) continue;
+  for (const title of [fields[1], fields[2]]) { const key = normalizeMovieText(title); if (key) index[key] = { popularity }; }
+ }
+ return index;
+}
+function sortPopular2026(list) {
+ return [...list].sort((a,b) => {
+  if (a.year !== b.year) { if (a.year !== null && b.year !== null) return b.year-a.year; if (a.year !== null) return -1; if (b.year !== null) return 1; }
+  if (a.year === 2026 && b.year === 2026) {
+   const pa = popularity2026[normalizeMovieText(a.title)];
+   const pb = popularity2026[normalizeMovieText(b.title)];
+   if (pa && pb) return pb.popularity-pa.popularity || a.order-b.order;
+   if (pa) return -1;
+   if (pb) return 1;
+  }
+  return a.order-b.order;
+ });
+}
+
 function sortNewest(list) {
   return [...list].sort((a, b) => {
     if (a.year !== null && b.year !== null) return b.year - a.year || a.order - b.order;
@@ -285,7 +311,7 @@ function normalizeCategory(value) {
 function getGroups(term = "") {
   const normalized = term.toLocaleLowerCase("pt-BR");
   if (normalized) {
-    const results = sortNewest(movies.filter(movie =>
+    const results = sortPopular2026(movies.filter(movie =>
       movie.title.toLocaleLowerCase("pt-BR").includes(normalized)
     ));
     return results.length ? [{ name: "Filmes", items: results }] : [];
@@ -301,13 +327,13 @@ function getGroups(term = "") {
       .sort((a, b) => a.localeCompare(b, "pt-BR"))
   ];
   const groups = [];
-  const launches = sortNewest(movies.filter(movie => movie.year === 2026));
+  const launches = sortPopular2026(movies.filter(movie => movie.year === 2026));
   if (launches.length) groups.push({ name: "Lançamentos 2026", items: launches });
   for (const group of ordered) {
-    const items = sortNewest(movies.filter(movie => movie.group === group));
+    const items = sortPopular2026(movies.filter(movie => movie.group === group));
     if (items.length) groups.push({ name: group, items });
   }
-  if (movies.length) groups.push({ name: "Filmes", items: sortNewest(movies) });
+  if (movies.length) groups.push({ name: "Filmes", items: sortPopular2026(movies) });
   return groups;
 }
 function closeGenreMenu() {
@@ -383,7 +409,7 @@ function renderCategories() {
 function renderCategoryPage() {
   if (!selectedCategory) return;
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
-  const all = sortNewest(movies.filter(movie => {
+  const all = sortPopular2026(movies.filter(movie => {
     const belongs = selectedCategory === "Filmes" ||
       (selectedCategory === "Lançamentos 2026" ? movie.year === 2026 : movie.group === selectedCategory);
     return belongs && movie.title.toLocaleLowerCase("pt-BR").includes(term);
@@ -461,6 +487,13 @@ async function loadCatalog() {
     if (!response.ok) throw new Error("HTTP " + response.status);
     movies = parseM3U(await response.text());
     if (!movies.length) throw new Error("Lista sem entradas válidas");
+    try {
+      const popularityResponse = await fetch("https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/popularidade_2026.m3u?v=1", { cache: "no-store" });
+      if (popularityResponse.ok) popularity2026 = parsePopularity2026(await popularityResponse.text());
+      else console.warn("Índice de popularidade 2026 indisponível; mantendo a ordem original.");
+    } catch (popularityError) {
+      console.warn("Falha ao carregar índice de popularidade 2026; mantendo a ordem original:", popularityError);
+    }
     movies = sortNewest(movies);
     document.querySelector("#movie-count").textContent = movies.length.toLocaleString("pt-BR");
     defaultFeaturedMovie = movies.find(movie => movie.title.toLocaleLowerCase("pt-BR") === "a odisseia (2026)".toLocaleLowerCase("pt-BR")) || movies[0];
