@@ -436,7 +436,7 @@ function renderCategoryPage() {
   const start = (currentPage - 1) * pageSize;
   const pageItems = all.slice(start, start + pageSize);
   document.querySelector("#category-page-title").textContent = selectedCategory;
-  document.querySelector("#category-page-status").textContent = all.length + (all.length === 1 ? " filme nesta categoria" : " filmes nesta categoria") + " • 20 por página";
+  document.querySelector("#category-page-status").textContent = all.length + (all.length === 1 ? " filme nesta categoria" : " filmes nesta categoria") + " • " + pageSize + " por página";
   document.querySelector("#category-page-count").textContent = all.length + " filmes";
   categoryGrid.innerHTML = "";
   pageItems.forEach(movie => categoryGrid.append(createMovieCard(movie)));
