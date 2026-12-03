@@ -1,5 +1,5 @@
 const PLAYLIST_URL = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/filmescombr.m3u";
-const PAGE_SIZE = 20;
+function getPageSize() { return window.matchMedia("(max-width: 700px)").matches ? 20 : 24; }
 const search = document.querySelector("#search");
 const categoryRows = document.querySelector("#category-rows");
 const categoryPage = document.querySelector("#category-page");
@@ -408,7 +408,7 @@ function renderCategories() {
 }
 function renderPagination(totalPages, totalItems) {
   const nav = document.querySelector("#pagination");
-  if (totalItems <= PAGE_SIZE) { nav.innerHTML = ""; nav.hidden = true; return; }
+  if (totalItems <= getPageSize()) { nav.innerHTML = ""; nav.hidden = true; return; }
   nav.hidden = false;
   const pages = [];
   const first = Math.max(1, currentPage - 2);
@@ -430,10 +430,11 @@ function renderCategoryPage() {
       (selectedCategory === "Lançamentos 2026" ? movie.year === 2026 : movie.group === selectedCategory);
     return belongs && movie.title.toLocaleLowerCase("pt-BR").includes(term);
   }));
-  const totalPages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+  const pageSize = getPageSize();
+  const totalPages = Math.max(1, Math.ceil(all.length / pageSize));
   currentPage = Math.min(Math.max(1, currentPage), totalPages);
-  const start = (currentPage - 1) * PAGE_SIZE;
-  const pageItems = all.slice(start, start + PAGE_SIZE);
+  const start = (currentPage - 1) * pageSize;
+  const pageItems = all.slice(start, start + pageSize);
   document.querySelector("#category-page-title").textContent = selectedCategory;
   document.querySelector("#category-page-status").textContent = all.length + (all.length === 1 ? " filme nesta categoria" : " filmes nesta categoria") + " • 20 por página";
   document.querySelector("#category-page-count").textContent = all.length + " filmes";
