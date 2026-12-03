@@ -25,3 +25,20 @@
   .series-card h3{font-size:12px;margin:8px 0 4px}
   .series-card p{font-size:10px;line-height:1.35}
 }
+
+
+/* Continuar assistindo: fileira independente acima do catálogo de séries. */
+.continue-series-section{margin:0 0 32px}
+.continue-series-heading{margin-bottom:14px}
+.continue-series-heading h3{font:700 21px Outfit,sans-serif;margin:6px 0 0}
+.continue-series-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.continue-series-card{display:flex;align-items:center;gap:11px;min-width:0;padding:9px;border:1px solid var(--line);border-radius:10px;background:#111620;color:var(--text);text-align:left;cursor:pointer}
+.continue-series-card:hover{border-color:#9cb8ff88;background:#151d2a}
+.continue-series-card img{width:52px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:#182130;flex-shrink:0}
+.continue-series-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:6px}
+.continue-series-info strong{font:600 13px Outfit,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.continue-series-info small{font-size:10px;color:var(--muted)}
+.continue-series-track{height:4px;border-radius:99px;background:#343b46;overflow:hidden}
+.continue-series-track i{display:block;height:100%;border-radius:99px;background:#9cb8ff}
+@media(max-width:900px){.continue-series-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.continue-series-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.continue-series-card{gap:8px;padding:7px}.continue-series-card img{width:43px}.continue-series-info strong{font-size:11px}.continue-series-info small{font-size:9px}}
