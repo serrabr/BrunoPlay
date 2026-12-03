@@ -2,7 +2,39 @@
   "use strict";
   const DATA_ROOT = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/main/catalog/";
   const $ = (id) => document.getElementById(id);
-  const state = { index: null, current: null, season: null, detailCache: new Map(), page: 1, pageSize: 30 };
+  const state = { index: null, current: null, season: null, detailCache: new Map(), page: 1, pageSize: 30, currentData: null, activePlayback: null };
+  const SERIES_PROGRESS_KEY = "brunoplay.continue.series.v1";
+  let lastSeriesProgressSave = 0;
+  function readSeriesProgress() { try { const value=JSON.parse(localStorage.getItem(SERIES_PROGRESS_KEY)||"[]"); return Array.isArray(value)?value:[]; } catch { return []; } }
+  function writeSeriesProgress(items) { try { localStorage.setItem(SERIES_PROGRESS_KEY,JSON.stringify(items.slice(0,30))); } catch(error) { console.warn("Não foi possível salvar o progresso das séries:",error); } }
+  function renderSeriesContinue() {
+    const section=$("continue-series-section"),grid=$("continue-series-grid");
+    if(!section||!grid||!state.index)return;
+    const items=readSeriesProgress().filter(item=>item&&item.seriesId&&item.url&&item.position>0);
+    grid.innerHTML=""; section.hidden=items.length===0;
+    items.slice(0,8).forEach(item=>{
+      const series=state.index.series.find(entry=>entry.id===item.seriesId); if(!series)return;
+      const card=document.createElement("button");card.type="button";card.className="continue-series-card";
+      const poster=document.createElement("img");poster.loading="lazy";poster.alt="Capa de "+series.title;poster.src=series.poster||"";
+      const info=document.createElement("span");info.className="continue-series-info";
+      const title=document.createElement("strong");title.textContent=series.title;
+      const episode=document.createElement("small");episode.textContent="Temporada "+item.season+" · Episódio "+item.episode;
+      const track=document.createElement("span");track.className="continue-series-track";
+      const fill=document.createElement("i");fill.style.width=(item.duration>0?Math.min(100,item.position/item.duration*100):0)+"%";
+      track.append(fill);info.append(title,episode,track);card.append(poster,info);
+      card.addEventListener("click",()=>loadSeries(series.id,item));grid.append(card);
+    });
+    section.hidden=grid.children.length===0;
+  }
+  function saveSeriesProgress(force=false) {
+    const video=$("video"),active=state.activePlayback;
+    if(!active||!Number.isFinite(video.currentTime)||video.currentTime<3)return;
+    const now=Date.now();if(!force&&now-lastSeriesProgressSave<7000)return;lastSeriesProgressSave=now;
+    const items=readSeriesProgress().filter(item=>!(item.seriesId===active.seriesId&&item.season===active.season&&item.episode===active.episode));
+    if(Number.isFinite(video.duration)&&video.duration>0&&video.currentTime>=video.duration-20)writeSeriesProgress(items);
+    else{items.unshift({...active,position:video.currentTime,duration:Number.isFinite(video.duration)?video.duration:0,updated:now});writeSeriesProgress(items);}
+    renderSeriesContinue();
+  }
   const grid = $("grid"), search = $("search");
   const safe = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function showCatalogStatus(message) { $("status").textContent = message; }
@@ -36,7 +68,7 @@
     if (last < totalPages) pages.push('<button data-page="'+totalPages+'">'+totalPages+'</button>');
     nav.innerHTML = '<button class="page-step" data-page="'+(state.page-1)+'" '+(state.page===1?'disabled':'')+'>‹ Anterior</button>'+pages.join("")+'<button class="page-step" data-page="'+(state.page+1)+'" '+(state.page===totalPages?'disabled':'')+'>Próxima ›</button>';
   }
-  async function loadSeries(id) {
+  async function loadSeries(id, resumeRecord = null) {
     const item = state.index.series.find(s => s.id === id);
     if (!item) return;
     $("catalog-view").hidden = true; $("detail-view").hidden = false;
@@ -57,6 +89,12 @@
       const seasons = data.seasons || [];
       $("seasons").innerHTML = seasons.map(s => '<button data-season="'+s.number+'">'+(s.number === 0 ? "Extras" : "Temporada "+s.number)+'</button>').join("");
       const first = seasons.find(s => s.number > 0) || seasons[0];
+      if (resumeRecord) {
+        const savedSeason=seasons.find(s=>s.number===resumeRecord.season);
+        const savedEpisode=savedSeason?.episodes.find(ep=>ep.number===resumeRecord.episode);
+        const savedSourceIndex=savedEpisode?.sources.findIndex(src=>src.url===resumeRecord.url) ?? -1;
+        if(savedSeason&&savedEpisode&&savedSourceIndex>=0){selectSeason(savedSeason.number);openPlayer(savedEpisode.number,savedSourceIndex,resumeRecord);return;}
+      }
       if (first) selectSeason(first.number);
       else $("episodes").innerHTML = "<p>Nenhum episódio cadastrado.</p>";
     } catch (error) {
@@ -74,12 +112,23 @@
       return '<div class="episode"><div><strong>'+(number ? "T"+String(number).padStart(2,"0")+" · " : "")+'E'+String(ep.number).padStart(2,"0")+'</strong><small>'+ep.sources.length+' opção(ões) de reprodução</small></div><div class="sources">'+sourceButtons+'</div></div>';
     }).join("");
   }
-  function openPlayer(episodeNumber, sourceIndex) {
+  function openPlayer(episodeNumber, sourceIndex, resumeRecord = null) {
     const season = state.currentData.seasons.find(s => s.number === state.season);
     const episode = season?.episodes.find(e => e.number === episodeNumber);
     const source = episode?.sources[sourceIndex];
     if (!source) return;
     const video = $("video");
+    state.activePlayback={seriesId:state.current.id,seriesTitle:state.current.title,season:state.season,episode:episodeNumber,url:source.url,language:source.language};
+    video.onloadedmetadata=()=>{
+      const saved=resumeRecord||readSeriesProgress().find(item=>item.seriesId===state.current?.id&&item.season===state.season&&item.episode===episodeNumber&&item.url===source.url);
+      if(saved&&saved.position>0&&saved.position<video.duration-20)video.currentTime=saved.position;
+    };
+    video.ontimeupdate=()=>saveSeriesProgress(false);
+    video.onpause=()=>saveSeriesProgress(true);
+    video.onended=()=>{
+      writeSeriesProgress(readSeriesProgress().filter(item=>!(item.seriesId===state.current?.id&&item.season===state.season&&item.episode===episodeNumber)));
+      renderSeriesContinue();state.activePlayback=null;
+    };
     $("playing-title").textContent = state.current.title+" · "+(state.season ? "T"+state.season+" " : "")+"E"+episodeNumber+" · "+source.language;
     $("player").hidden = false;
     video.src = source.url; video.load();
@@ -89,7 +138,7 @@
   $("seasons").addEventListener("click", e => { const b=e.target.closest("button[data-season]"); if(b) selectSeason(Number(b.dataset.season)); });
   $("episodes").addEventListener("click", e => { const b=e.target.closest("button[data-source]"); if(b) openPlayer(Number(b.dataset.episode),Number(b.dataset.source)); });
   $("back").addEventListener("click", () => { $("detail-view").hidden=true; $("catalog-view").hidden=false; state.current=null; });
-  $("close-player").addEventListener("click", () => { $("video").pause(); $("video").removeAttribute("src"); $("video").load(); $("player").hidden=true; });
+  $("close-player").addEventListener("click", () => { $("video").pause(); saveSeriesProgress(true); $("video").removeAttribute("src"); $("video").load(); $("player").hidden=true; state.activePlayback=null; });
   $("player").addEventListener("click", e => { if(e.target === $("player")) $("close-player").click(); });
   search.addEventListener("input", () => { state.page = 1; renderGrid(); });
   $("pagination").addEventListener("click", e => {
@@ -107,6 +156,7 @@
       $("series-count").textContent = state.index.series_count.toLocaleString("pt-BR");
       $("episode-count").textContent = state.index.episode_count.toLocaleString("pt-BR");
       renderGrid();
+      renderSeriesContinue();
       showCatalogStatus("Catálogo atualizado · "+state.index.source_count.toLocaleString("pt-BR")+" opções de reprodução");
     } catch (error) {
       showCatalogStatus("O catálogo está sendo preparado ou ainda não foi publicado. Atualize esta página em alguns instantes.");
