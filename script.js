@@ -406,6 +406,22 @@ function renderCategories() {
     categoryRows.append(note);
   }
 }
+function renderPagination(totalPages, totalItems) {
+  const nav = document.querySelector("#pagination");
+  if (totalItems <= PAGE_SIZE) { nav.innerHTML = ""; nav.hidden = true; return; }
+  nav.hidden = false;
+  const pages = [];
+  const first = Math.max(1, currentPage - 2);
+  const last = Math.min(totalPages, first + 4);
+  if (first > 1) pages.push('<button data-page="1">1</button>');
+  if (first > 2) pages.push('<span class="page-ellipsis">…</span>');
+  for (let p = first; p <= last; p++) {
+    pages.push('<button data-page="'+p+'"'+(p === currentPage ? ' class="active" aria-current="page"' : '')+'>'+p+'</button>');
+  }
+  if (last < totalPages - 1) pages.push('<span class="page-ellipsis">…</span>');
+  if (last < totalPages) pages.push('<button data-page="'+totalPages+'">'+totalPages+'</button>');
+  nav.innerHTML = '<button class="page-step" data-page="'+(currentPage-1)+'" '+(currentPage===1?'disabled':'')+'>‹ Anterior</button>'+pages.join("")+'<button class="page-step" data-page="'+(currentPage+1)+'" '+(currentPage===totalPages?'disabled':'')+'>Próxima ›</button>';
+}
 function renderCategoryPage() {
   if (!selectedCategory) return;
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
@@ -424,10 +440,7 @@ function renderCategoryPage() {
   categoryGrid.innerHTML = "";
   pageItems.forEach(movie => categoryGrid.append(createMovieCard(movie)));
   document.querySelector("#category-empty").hidden = all.length !== 0;
-  document.querySelector("#pagination").hidden = all.length === 0;
-  document.querySelector("#page-indicator").textContent = "Página " + currentPage + " de " + totalPages;
-  document.querySelector("#previous-page").disabled = currentPage <= 1;
-  document.querySelector("#next-page").disabled = currentPage >= totalPages;
+  renderPagination(totalPages, all.length);
 }
 document.querySelector("#featured-play").addEventListener("click", () => { if (featuredMovie) openPlayer(featuredMovie); });
 document.querySelector("#close-player").addEventListener("click", closePlayer);
@@ -443,8 +456,13 @@ document.querySelector("#details-back").addEventListener("click", () => {
 modal.addEventListener("click", event => { if (event.target === modal) closePlayer(); });
 document.addEventListener("keydown", event => { if (event.key === "Escape" && !modal.hidden) closePlayer(); });
 document.querySelector("#back-categories").addEventListener("click", showHome);
-document.querySelector("#previous-page").addEventListener("click", () => { if (currentPage > 1) { currentPage--; renderCategoryPage(); window.scrollTo({ top: 0, behavior: "smooth" }); } });
-document.querySelector("#next-page").addEventListener("click", () => { currentPage++; renderCategoryPage(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+document.querySelector("#pagination").addEventListener("click", event => {
+  const button = event.target.closest("button[data-page]");
+  if (!button || button.disabled) return;
+  currentPage = Number(button.dataset.page);
+  renderCategoryPage();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
 for (const id of ["home-brand", "home-link", "footer-home"]) {
   document.querySelector("#" + id).addEventListener("click", event => { event.preventDefault(); showHome(); });
 }
