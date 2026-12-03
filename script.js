@@ -22,7 +22,47 @@ let featuredMovie = null;
 let defaultFeaturedMovie = null;
 let selectedCategory = null;
 let currentPage = 1;
-
+const MOVIE_PROGRESS_KEY = "brunoplay.continue.movies.v1";
+let lastMovieProgressSave = 0;
+function readMovieProgress() {
+  try { const value = JSON.parse(localStorage.getItem(MOVIE_PROGRESS_KEY) || "[]"); return Array.isArray(value) ? value : []; }
+  catch { return []; }
+}
+function writeMovieProgress(items) {
+  try { localStorage.setItem(MOVIE_PROGRESS_KEY, JSON.stringify(items.slice(0, 30))); }
+  catch (error) { console.warn("Não foi possível salvar o progresso dos filmes:", error); }
+}
+function saveMovieProgress(force = false) {
+  if (!selectedMovie || !Number.isFinite(video.currentTime) || video.currentTime < 3) return;
+  const now = Date.now();
+  if (!force && now - lastMovieProgressSave < 7000) return;
+  lastMovieProgressSave = now;
+  const items = readMovieProgress().filter(item => item.url !== selectedMovie.url);
+  if (Number.isFinite(video.duration) && video.duration > 0 && video.currentTime >= video.duration - 20) writeMovieProgress(items);
+  else { items.unshift({url:selectedMovie.url,title:selectedMovie.title,logo:selectedMovie.logo,year:selectedMovie.year,group:selectedMovie.group,position:video.currentTime,duration:Number.isFinite(video.duration)?video.duration:0,updated:now}); writeMovieProgress(items); }
+  renderMovieContinue();
+}
+function renderMovieContinue() {
+  const section = document.querySelector("#continue-section"), grid = document.querySelector("#continue-grid");
+  if (!section || !grid) return;
+  const items = readMovieProgress().filter(item => item && item.url && item.position > 0);
+  grid.innerHTML = ""; section.hidden = items.length === 0;
+  items.slice(0, 8).forEach(item => {
+    const card = document.createElement("button"); card.type = "button"; card.className = "continue-card";
+    const poster = document.createElement("img"); poster.loading = "lazy"; poster.alt = "Pôster de " + item.title;
+    poster.src = isHttp(item.logo || "") ? item.logo : fallbackPoster();
+    poster.onerror = () => { poster.onerror = null; poster.src = fallbackPoster(); };
+    const info = document.createElement("span"); info.className = "continue-info";
+    const title = document.createElement("strong"); title.textContent = item.title;
+    const meta = document.createElement("small"); const remaining = item.duration > 0 ? Math.max(0,item.duration-item.position) : 0;
+    meta.textContent = remaining ? Math.ceil(remaining/60) + " min restantes" : "Continuar de onde parou";
+    const track = document.createElement("span"); track.className = "continue-progress";
+    const fill = document.createElement("i"); fill.style.width = (item.duration > 0 ? Math.min(100,item.position/item.duration*100) : 0) + "%";
+    track.append(fill); info.append(title,meta,track); card.append(poster,info);
+    card.addEventListener("click", () => { const movie = movies.find(candidate => candidate.url === item.url) || {title:item.title,url:item.url,logo:item.logo,year:item.year,group:item.group}; openPlayer(movie); startPlayback(); });
+    grid.append(card);
+  });
+}
 function parseM3U(source) {
   const items = [];
   let pendingInfo = null;
@@ -172,6 +212,13 @@ function startPlayback() {
   playbackTitle.textContent = selectedMovie.title;
   playerNote.textContent = "Carregando vídeo…";
   video.src = selectedMovie.url;
+  video.onloadedmetadata = () => {
+    const saved = readMovieProgress().find(item => item.url === selectedMovie?.url);
+    if (saved && saved.position > 0 && saved.position < video.duration - 20) { video.currentTime = saved.position; playerNote.textContent = "Retomando de " + Math.floor(saved.position/60) + " min."; }
+  };
+  video.ontimeupdate = () => saveMovieProgress(false);
+  video.onpause = () => saveMovieProgress(true);
+  video.onended = () => { writeMovieProgress(readMovieProgress().filter(item => item.url !== selectedMovie?.url)); renderMovieContinue(); };
   video.load();
   video.play().then(() => { playerNote.textContent = " "; }).catch(() => {
     playerNote.textContent = "Aperte play para tentar novamente. Se não funcionar, a fonte pode estar indisponível ou bloquear reprodução externa.";
@@ -421,6 +468,7 @@ async function loadCatalog() {
     loadError.hidden = true;
     renderCategories();
     renderGenreMenu();
+    renderMovieContinue();
   } catch (error) {
     console.error("Falha ao carregar a lista M3U:", error);
     loadError.hidden = false;
