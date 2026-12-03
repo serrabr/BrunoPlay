@@ -39,6 +39,7 @@
   const safe = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function showCatalogStatus(message) { $("status").textContent = message; }
   function renderGrid() {
+    state.pageSize = window.matchMedia("(min-width: 901px)").matches ? 35 : 30;
     const term = search.value.trim().toLocaleLowerCase("pt-BR");
     const items = (state.index?.series || []).filter(s => s.title.toLocaleLowerCase("pt-BR").includes(term));
     const totalPages = Math.max(1, Math.ceil(items.length / state.pageSize));
@@ -141,6 +142,15 @@
   $("close-player").addEventListener("click", () => { $("video").pause(); saveSeriesProgress(true); $("video").removeAttribute("src"); $("video").load(); $("player").hidden=true; state.activePlayback=null; });
   $("player").addEventListener("click", e => { if(e.target === $("player")) $("close-player").click(); });
   search.addEventListener("input", () => { state.page = 1; renderGrid(); });
+  let lastResponsivePageSize = state.pageSize;
+  window.addEventListener("resize", () => {
+    const nextPageSize = window.matchMedia("(min-width: 901px)").matches ? 35 : 30;
+    if (nextPageSize !== lastResponsivePageSize) {
+      lastResponsivePageSize = nextPageSize;
+      state.page = 1;
+      renderGrid();
+    }
+  });
   $("pagination").addEventListener("click", e => {
     const button = e.target.closest("button[data-page]");
     if (!button || button.disabled) return;
