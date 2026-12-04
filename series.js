@@ -156,7 +156,7 @@
     if (!button || button.disabled) return;
     state.page = Number(button.dataset.page);
     renderGrid();
-    $("catalog-view").scrollIntoView({behavior:"smooth", block:"start"});
+    grid.scrollIntoView({behavior:"smooth", block:"start"});
   });
   async function init() {
     try {
