@@ -153,60 +153,115 @@ function normalizeMovieText(value) {
     .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 }
 
-async function searchWikipediaSynopsis(movie) {
-  const cacheKey = normalizeMovieText(movie.title) + "|" + (movie.year || "");
-  if (synopsisCache.has(cacheKey)) return synopsisCache.get(cacheKey);
+const TMDB_WORKER_URL = "https://brunoplay-tmdb.bruno084i.workers.dev/";
+const TMDB_FICHAS_URL = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/fichas.txt";
+const TMDB_DETALHES_URL = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/detalhes.txt";
+let tmdbIndexPromise = null;
+let synopsisRequest = 0;
 
-  const title = movie.title.replace(/\s*\(\d{4}\)\s*$/, "").trim();
-  const languages = ["pt", "en"];
+async function loadTmdbIndex() {
+  if (tmdbIndexPromise) return tmdbIndexPromise;
 
-  for (const language of languages) {
-    try {
-      const api = "https://" + language + ".wikipedia.org/w/api.php";
-      const searchUrl = api + "?action=query&list=search&srsearch=" +
-        encodeURIComponent('"' + title + '"' + (movie.year ? " " + movie.year : "")) +
-        "&srlimit=5&format=json&origin=*";
-      const searchResponse = await fetch(searchUrl);
-      if (!searchResponse.ok) continue;
-      const searchData = await searchResponse.json();
-      const candidates = searchData.query?.search || [];
+  tmdbIndexPromise = (async () => {
+    const [fichasResponse, detalhesResponse] = await Promise.all([
+      fetch(TMDB_FICHAS_URL, { cache: "no-store" }),
+      fetch(TMDB_DETALHES_URL, { cache: "no-store" })
+    ]);
+    if (!fichasResponse.ok) throw new Error("Não foi possível carregar fichas.txt (HTTP " + fichasResponse.status + ").");
+    if (!detalhesResponse.ok) throw new Error("Não foi possível carregar detalhes.txt (HTTP " + detalhesResponse.status + ").");
 
-      for (const candidate of candidates) {
-        const candidateName = normalizeMovieText(candidate.title);
-        const wantedName = normalizeMovieText(title);
-        if (candidateName !== wantedName &&
-            !candidateName.startsWith(wantedName + " ")) continue;
+    const [fichasText, detalhesText] = await Promise.all([
+      fichasResponse.text(),
+      detalhesResponse.text()
+    ]);
+    const yearsByTitle = new Map();
 
-        const pageUrl = api + "?action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&titles=" +
-          encodeURIComponent(candidate.title) + "&format=json&origin=*";
-        const pageResponse = await fetch(pageUrl);
-        if (!pageResponse.ok) continue;
-        const pageData = await pageResponse.json();
-        const pages = Object.values(pageData.query?.pages || {});
-        const extract = (pages[0]?.extract || "").replace(/\s+/g, " ").trim();
-        if (extract.length < 100) continue;
-
-        const paragraphs = extract.split(/(?<=[.!?])\s+/);
-        let synopsis = paragraphs.slice(0, 4).join(" ").trim();
-        if (synopsis.length > 650) synopsis = synopsis.slice(0, 647).replace(/\s+\S*$/, "") + "…";
-        synopsisCache.set(cacheKey, synopsis);
-        return synopsis;
+    for (const line of detalhesText.split(/\\r?\\n/)) {
+      if (!line || line.startsWith("#")) continue;
+      const fields = line.split("\\t");
+      if (fields[0] !== "f" || !fields[1]) continue;
+      const year = Number(fields[2]);
+      if (Number.isInteger(year) && year > 1800 && year < 2200) {
+        const key = normalizeMovieText(fields[1]);
+        if (key && !yearsByTitle.has(key)) yearsByTitle.set(key, year);
       }
-    } catch (error) {
-      console.warn("Não foi possível buscar a sinopse em " + language + ":", error);
     }
+
+    const byTitleAndYear = new Map();
+    const byTitle = new Map();
+
+    for (const line of fichasText.split(/\\r?\\n/)) {
+      if (!line || line.startsWith("#")) continue;
+      const fields = line.split("\\t");
+      if (fields[0] !== "f" || !fields[1] || !/^\\d+$/.test(fields[2] || "")) continue;
+
+      const title = fields[1].trim();
+      const id = Number(fields[2]);
+      const normalizedTitle = normalizeMovieText(title);
+      if (!normalizedTitle) continue;
+
+      const embeddedYear = title.match(/\\((19\\d{2}|20\\d{2})\\)\\s*$/);
+      const year = embeddedYear ? Number(embeddedYear[1]) : yearsByTitle.get(normalizedTitle);
+      const item = { id, year };
+
+      if (year) byTitleAndYear.set(normalizedTitle + "|" + year, item);
+      if (!byTitle.has(normalizedTitle)) byTitle.set(normalizedTitle, []);
+      byTitle.get(normalizedTitle).push(item);
+    }
+
+    return { byTitleAndYear, byTitle };
+  })().catch(error => {
+    tmdbIndexPromise = null;
+    throw error;
+  });
+
+  return tmdbIndexPromise;
+}
+
+async function searchTmdbSynopsis(movie) {
+  const index = await loadTmdbIndex();
+  const title = normalizeMovieText(movie.title);
+  const exact = movie.year ? index.byTitleAndYear.get(title + "|" + movie.year) : null;
+  const candidates = index.byTitle.get(title) || [];
+  const uniqueIds = [...new Set(candidates.map(item => item.id))];
+  const match = exact || (uniqueIds.length === 1 ? candidates.find(item => item.id === uniqueIds[0]) : null);
+
+  if (!match) {
+    console.warn("ID do TMDB não encontrado de forma segura para:", movie.title, movie.year || "");
+    return "";
   }
 
-  synopsisCache.set(cacheKey, "");
-  return "";
+  const cacheKey = "tmdb:" + match.id;
+  if (synopsisCache.has(cacheKey)) return synopsisCache.get(cacheKey);
+
+  const response = await fetch(TMDB_WORKER_URL + "?id=" + encodeURIComponent(match.id), {
+    method: "GET",
+    headers: { "Accept": "application/json" }
+  });
+  if (!response.ok) throw new Error("Worker TMDB respondeu HTTP " + response.status + ".");
+
+  const data = await response.json();
+  if (Number(data.id) !== match.id) throw new Error("A resposta do Worker não corresponde ao filme solicitado.");
+
+  const synopsis = typeof data.overview === "string" ? data.overview.replace(/\\s+/g, " ").trim() : "";
+  synopsisCache.set(cacheKey, synopsis);
+  return synopsis;
 }
 
 async function loadMovieSynopsis(movie) {
   const fallback = "Sinopse não encontrada para este título.";
+  const request = ++synopsisRequest;
   detailsDescription.textContent = "Buscando sinopse…";
-  const synopsis = await searchWikipediaSynopsis(movie);
-  if (selectedMovie !== movie || !modal || modal.hidden) return;
-  detailsDescription.textContent = synopsis || fallback;
+
+  try {
+    const synopsis = await searchTmdbSynopsis(movie);
+    if (request !== synopsisRequest || selectedMovie !== movie || !modal || modal.hidden) return;
+    detailsDescription.textContent = synopsis || fallback;
+  } catch (error) {
+    console.warn("Não foi possível carregar a sinopse do TMDB:", error);
+    if (request !== synopsisRequest || selectedMovie !== movie || !modal || modal.hidden) return;
+    detailsDescription.textContent = fallback;
+  }
 }
 
 function openPlayer(movie) {
