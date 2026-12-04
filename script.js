@@ -93,30 +93,16 @@ function parseM3U(source) {
   }
   return items;
 }
-let popularity2026 = {};
-function parsePopularity2026(text) {
- const index = {};
- for (const line of text.split(/\r?\n/).slice(1)) {
-  const fields = line.split('|').map(value => value.trim());
-  if (fields.length < 5 || Number(fields[3]) !== 2026) continue;
-  const popularity = Number(fields[4]);
-  if (!Number.isFinite(popularity)) continue;
-  for (const title of [fields[1], fields[2]]) { const key = normalizeMovieText(title); if (key) index[key] = { popularity }; }
- }
- return index;
-}
-function sortPopular2026(list) {
- return [...list].sort((a,b) => {
-  if (a.year !== b.year) { if (a.year !== null && b.year !== null) return b.year-a.year; if (a.year !== null) return -1; if (b.year !== null) return 1; }
-  if (a.year === 2026 && b.year === 2026) {
-   const pa = popularity2026[normalizeMovieText(a.title)];
-   const pb = popularity2026[normalizeMovieText(b.title)];
-   if (pa && pb) return pb.popularity-pa.popularity || a.order-b.order;
-   if (pa) return -1;
-   if (pb) return 1;
-  }
-  return a.order-b.order;
- });
+function sortByRatingAndYear(list) {
+  return [...list].sort((a, b) => {
+    const ratingA = Number.isFinite(a.rating) ? a.rating : -1;
+    const ratingB = Number.isFinite(b.rating) ? b.rating : -1;
+    if (ratingA !== ratingB) return ratingB - ratingA;
+    const yearA = Number.isFinite(a.year) ? a.year : 0;
+    const yearB = Number.isFinite(b.year) ? b.year : 0;
+    if (yearA !== yearB) return yearB - yearA;
+    return (a.order || 0) - (b.order || 0);
+  });
 }
 
 function sortNewest(list) {
@@ -147,9 +133,11 @@ function setFeatured(movie) {
 const synopsisCache = new Map();
 
 function normalizeMovieText(value) {
-  return value.toLocaleLowerCase("pt-BR")
+  return String(value || "").toLocaleLowerCase("pt-BR")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\((?:dublado|legendado|dual[\s-]*audio|nacional)\)/gi, " ")
     .replace(/\(\d{4}\)/g, "")
+    .replace(/\[[^\]]*\]/g, " ")
     .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 }
 
@@ -174,26 +162,33 @@ async function loadTmdbIndex() {
       fichasResponse.text(),
       detalhesResponse.text()
     ]);
-    const yearsByTitle = new Map();
+    const detailsByTitle = new Map();
 
     for (const line of detalhesText.split(/\r?\n/)) {
       if (!line || line.startsWith("#")) continue;
       const fields = line.split("\t");
-      if (fields[0] !== "f" || !fields[1]) continue;
-      const year = Number(fields[2]);
-      if (Number.isInteger(year) && year > 1800 && year < 2200) {
-        const key = normalizeMovieText(fields[1]);
-        if (key && !yearsByTitle.has(key)) yearsByTitle.set(key, year);
-      }
+      const type = fields[0];
+      if ((type !== "f" && type !== "s") || !fields[1]) continue;
+      const key = type + "|" + normalizeMovieText(fields[1]);
+      const yearValue = Number(fields[2]);
+      const ratingValue = Number(String(fields[3] || "").replace(",", "."));
+      const detail = {
+        year: Number.isInteger(yearValue) && yearValue > 1800 && yearValue < 2200 ? yearValue : null,
+        rating: Number.isFinite(ratingValue) && ratingValue > 0 ? ratingValue : null
+      };
+      if (!detailsByTitle.has(key)) detailsByTitle.set(key, []);
+      detailsByTitle.get(key).push(detail);
     }
 
     const byTitleAndYear = new Map();
     const byTitle = new Map();
+    const cardByTitle = new Map();
 
     for (const line of fichasText.split(/\r?\n/)) {
       if (!line || line.startsWith("#")) continue;
       const fields = line.split("\t");
-      if (fields[0] !== "f" || !fields[1] || !/^\d+$/.test(fields[2] || "")) continue;
+      const type = fields[0];
+      if ((type !== "f" && type !== "s") || !fields[1] || !/^\d+$/.test(fields[2] || "")) continue;
 
       const title = fields[1].trim();
       const id = Number(fields[2]);
@@ -201,21 +196,50 @@ async function loadTmdbIndex() {
       if (!normalizedTitle) continue;
 
       const embeddedYear = title.match(/\((19\d{2}|20\d{2})\)\s*$/);
-      const year = embeddedYear ? Number(embeddedYear[1]) : yearsByTitle.get(normalizedTitle);
-      const item = { id, year };
+      const fichaYear = embeddedYear ? Number(embeddedYear[1]) : null;
+      const candidates = detailsByTitle.get(type + "|" + normalizedTitle) || [];
+      const detail = (fichaYear && candidates.find(item => item.year === fichaYear)) ||
+        [...candidates].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (b.year ?? 0) - (a.year ?? 0))[0] ||
+        null;
+      const item = {
+        id,
+        year: detail?.year || fichaYear,
+        rating: detail?.rating ?? null
+      };
 
-      if (year) byTitleAndYear.set(normalizedTitle + "|" + year, item);
-      if (!byTitle.has(normalizedTitle)) byTitle.set(normalizedTitle, []);
-      byTitle.get(normalizedTitle).push(item);
+      const cardKey = type + "|" + normalizedTitle;
+      if (!cardByTitle.has(cardKey)) cardByTitle.set(cardKey, []);
+      cardByTitle.get(cardKey).push(item);
+
+      if (type === "f") {
+        if (item.year) byTitleAndYear.set(normalizedTitle + "|" + item.year, item);
+        if (!byTitle.has(normalizedTitle)) byTitle.set(normalizedTitle, []);
+        byTitle.get(normalizedTitle).push(item);
+      }
     }
 
-    return { byTitleAndYear, byTitle };
+    return { byTitleAndYear, byTitle, cardByTitle };
   })().catch(error => {
     tmdbIndexPromise = null;
     throw error;
   });
 
   return tmdbIndexPromise;
+}
+
+function getCatalogMetadata(type, title, year = null) {
+  const key = type + "|" + normalizeMovieText(title);
+  return loadTmdbIndex().then(index => {
+    const matches = index.cardByTitle.get(key) || [];
+    if (!matches.length) return null;
+    if (year) {
+      const exact = matches.find(item => item.year === year);
+      if (exact) return exact;
+    }
+    return [...matches].sort((a, b) =>
+      (b.rating ?? -1) - (a.rating ?? -1) || (b.year ?? 0) - (a.year ?? 0)
+    )[0] || null;
+  });
 }
 
 async function searchTmdbSynopsis(movie) {
@@ -342,7 +366,8 @@ function createMovieCard(movie) {
   title.textContent = movie.title;
   const meta = document.createElement("span");
   meta.className = "movie-meta";
-  meta.textContent = [movie.year || "Ano não informado", movie.group].join(" • ");
+  const ratingLabel = Number.isFinite(movie.rating) ? "★ " + movie.rating.toFixed(1).replace(".", ",") : "Sem avaliação";
+  meta.textContent = [ratingLabel, movie.year || "Ano não informado", movie.group].filter(Boolean).join(" • ");
   info.append(title, meta);
   card.append(poster, info);
   card.addEventListener("click", () => openPlayer(movie));
@@ -366,7 +391,7 @@ function normalizeCategory(value) {
 function getGroups(term = "") {
   const normalized = term.toLocaleLowerCase("pt-BR");
   if (normalized) {
-    const results = sortPopular2026(movies.filter(movie =>
+    const results = sortByRatingAndYear(movies.filter(movie =>
       movie.title.toLocaleLowerCase("pt-BR").includes(normalized)
     ));
     return results.length ? [{ name: "Filmes", items: results }] : [];
@@ -382,13 +407,13 @@ function getGroups(term = "") {
       .sort((a, b) => a.localeCompare(b, "pt-BR"))
   ];
   const groups = [];
-  const launches = sortPopular2026(movies.filter(movie => movie.year === 2026));
+  const launches = sortByRatingAndYear(movies.filter(movie => movie.year === 2026));
   if (launches.length) groups.push({ name: "Lançamentos 2026", items: launches });
   for (const group of ordered) {
-    const items = sortPopular2026(movies.filter(movie => movie.group === group));
+    const items = sortByRatingAndYear(movies.filter(movie => movie.group === group));
     if (items.length) groups.push({ name: group, items });
   }
-  if (movies.length) groups.push({ name: "Filmes", items: sortPopular2026(movies) });
+  if (movies.length) groups.push({ name: "Filmes", items: sortByRatingAndYear(movies) });
   return groups;
 }
 function closeGenreMenu() {
@@ -480,7 +505,7 @@ function renderPagination(totalPages, totalItems) {
 function renderCategoryPage() {
   if (!selectedCategory) return;
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
-  const all = sortPopular2026(movies.filter(movie => {
+  const all = sortByRatingAndYear(movies.filter(movie => {
     const belongs = selectedCategory === "Filmes" ||
       (selectedCategory === "Lançamentos 2026" ? movie.year === 2026 : movie.group === selectedCategory);
     return belongs && movie.title.toLocaleLowerCase("pt-BR").includes(term);
@@ -562,13 +587,23 @@ async function loadCatalog() {
     movies = parseM3U(await response.text());
     if (!movies.length) throw new Error("Lista sem entradas válidas");
     try {
-      const popularityResponse = await fetch("https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/popularidade_2026.m3u?v=1", { cache: "no-store" });
-      if (popularityResponse.ok) popularity2026 = parsePopularity2026(await popularityResponse.text());
-      else console.warn("Índice de popularidade 2026 indisponível; mantendo a ordem original.");
-    } catch (popularityError) {
-      console.warn("Falha ao carregar índice de popularidade 2026; mantendo a ordem original:", popularityError);
+      const metadataIndex = await loadTmdbIndex();
+      for (const movie of movies) {
+        const candidates = metadataIndex.cardByTitle.get("f|" + normalizeMovieText(movie.title)) || [];
+        const exact = movie.year ? candidates.find(item => item.year === movie.year) : null;
+        const metadata = exact || [...candidates].sort((a, b) =>
+          (b.rating ?? -1) - (a.rating ?? -1) || (b.year ?? 0) - (a.year ?? 0)
+        )[0];
+        if (metadata) {
+          movie.rating = metadata.rating;
+          movie.year = metadata.year || movie.year;
+          movie.tmdbId = metadata.id;
+        }
+      }
+    } catch (metadataError) {
+      console.warn("Não foi possível carregar avaliação e ano do catálogo; mantendo os dados da playlist:", metadataError);
     }
-    movies = sortNewest(movies);
+    movies = sortByRatingAndYear(movies);
     document.querySelector("#movie-count").textContent = movies.length.toLocaleString("pt-BR");
     defaultFeaturedMovie = movies.find(movie => movie.title.toLocaleLowerCase("pt-BR") === "a odisseia (2026)".toLocaleLowerCase("pt-BR")) || movies[0];
     setFeatured(defaultFeaturedMovie);
