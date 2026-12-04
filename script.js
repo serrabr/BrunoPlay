@@ -462,7 +462,7 @@ document.querySelector("#pagination").addEventListener("click", event => {
   if (!button || button.disabled) return;
   currentPage = Number(button.dataset.page);
   renderCategoryPage();
-  categoryGrid.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.scrollTo({ top: categoryGrid.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" });
 });
 for (const id of ["home-brand", "home-link", "footer-home"]) {
   document.querySelector("#" + id).addEventListener("click", event => { event.preventDefault(); showHome(); });
