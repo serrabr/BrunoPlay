@@ -156,7 +156,7 @@
     if (!button || button.disabled) return;
     state.page = Number(button.dataset.page);
     renderGrid();
-    grid.scrollIntoView({behavior:"smooth", block:"start"});
+    window.scrollTo({top:grid.getBoundingClientRect().top + window.scrollY - 80,behavior:"smooth"});
   });
   async function init() {
     try {
