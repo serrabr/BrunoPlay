@@ -358,8 +358,8 @@ function renderGenreMenu() {
     dropdown.append(item);
   }
 }
-function openCategory(name) {
-  search.value = "";
+function openCategory(name, preserveSearch = false) {
+  if (!preserveSearch) search.value = "";
   selectedCategory = name;
   currentPage = 1;
   document.querySelector("#featured").hidden = true;
@@ -391,7 +391,7 @@ function renderCategories() {
     view.type = "button";
     view.className = "view-category";
     view.textContent = "Ver todos (" + group.items.length + ") →";
-    view.addEventListener("click", () => openCategory(group.name));
+    view.addEventListener("click", () => openCategory(group.name, true));
     header.append(title, view);
     const preview = document.createElement("div");
     preview.className = "category-preview-grid";
