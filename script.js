@@ -176,9 +176,9 @@ async function loadTmdbIndex() {
     ]);
     const yearsByTitle = new Map();
 
-    for (const line of detalhesText.split(/\\r?\\n/)) {
+    for (const line of detalhesText.split(/\r?\n/)) {
       if (!line || line.startsWith("#")) continue;
-      const fields = line.split("\\t");
+      const fields = line.split("\t");
       if (fields[0] !== "f" || !fields[1]) continue;
       const year = Number(fields[2]);
       if (Number.isInteger(year) && year > 1800 && year < 2200) {
@@ -190,17 +190,17 @@ async function loadTmdbIndex() {
     const byTitleAndYear = new Map();
     const byTitle = new Map();
 
-    for (const line of fichasText.split(/\\r?\\n/)) {
+    for (const line of fichasText.split(/\r?\n/)) {
       if (!line || line.startsWith("#")) continue;
-      const fields = line.split("\\t");
-      if (fields[0] !== "f" || !fields[1] || !/^\\d+$/.test(fields[2] || "")) continue;
+      const fields = line.split("\t");
+      if (fields[0] !== "f" || !fields[1] || !/^\d+$/.test(fields[2] || "")) continue;
 
       const title = fields[1].trim();
       const id = Number(fields[2]);
       const normalizedTitle = normalizeMovieText(title);
       if (!normalizedTitle) continue;
 
-      const embeddedYear = title.match(/\\((19\\d{2}|20\\d{2})\\)\\s*$/);
+      const embeddedYear = title.match(/\((19\d{2}|20\d{2})\)\s*$/);
       const year = embeddedYear ? Number(embeddedYear[1]) : yearsByTitle.get(normalizedTitle);
       const item = { id, year };
 
@@ -243,7 +243,7 @@ async function searchTmdbSynopsis(movie) {
   const data = await response.json();
   if (Number(data.id) !== match.id) throw new Error("A resposta do Worker não corresponde ao filme solicitado.");
 
-  const synopsis = typeof data.overview === "string" ? data.overview.replace(/\\s+/g, " ").trim() : "";
+  const synopsis = typeof data.overview === "string" ? data.overview.replace(/\s+/g, " ").trim() : "";
   synopsisCache.set(cacheKey, synopsis);
   return synopsis;
 }
