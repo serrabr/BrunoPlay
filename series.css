@@ -42,3 +42,7 @@
 .continue-series-track i{display:block;height:100%;border-radius:99px;background:#9cb8ff}
 @media(max-width:900px){.continue-series-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.continue-series-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.continue-series-card{gap:8px;padding:7px}.continue-series-card img{width:43px}.continue-series-info strong{font-size:11px}.continue-series-info small{font-size:9px}}
+
+
+/* Nota e ano do TMDB exibidos abaixo de cada card de série. */
+.series-card .series-rating-year{color:#d7e2f8;font-weight:700;font-size:11px;margin:0 0 4px}.series-card .series-rating-year::first-letter{color:#a9c5ff}@media(max-width:650px){.series-card .series-rating-year{font-size:9px}}
