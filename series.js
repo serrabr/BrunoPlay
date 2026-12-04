@@ -4,6 +4,56 @@
   const $ = (id) => document.getElementById(id);
   const state = { index: null, current: null, season: null, detailCache: new Map(), page: 1, pageSize: 30, currentData: null, activePlayback: null };
   const SERIES_PROGRESS_KEY = "brunoplay.continue.series.v1";
+  function normalizeCatalogTitle(value) {
+    return String(value || "").toLocaleLowerCase("pt-BR")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/\(\d{4}\)/g, "")
+      .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  async function loadSeriesMetadata() {
+    const base = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/";
+    const [fichasResponse, detalhesResponse] = await Promise.all([
+      fetch(base + "fichas.txt", { cache: "no-store" }),
+      fetch(base + "detalhes.txt", { cache: "no-store" })
+    ]);
+    if (!fichasResponse.ok || !detalhesResponse.ok) throw new Error("Não foi possível carregar fichas.txt e detalhes.txt.");
+    const [fichasText, detalhesText] = await Promise.all([fichasResponse.text(), detalhesResponse.text()]);
+    const fichaTitles = new Set();
+    for (const line of fichasText.split(/\r?\n/)) {
+      const fields = line.split("\t");
+      if (fields[0] === "s" && fields[1] && /^\d+$/.test(fields[2] || "")) {
+        fichaTitles.add(normalizeCatalogTitle(fields[1]));
+      }
+    }
+    const detailsByTitle = new Map();
+    for (const line of detalhesText.split(/\r?\n/)) {
+      const fields = line.split("\t");
+      if (fields[0] !== "s" || !fields[1]) continue;
+      const key = normalizeCatalogTitle(fields[1]);
+      const year = Number(fields[2]);
+      const rating = Number(String(fields[3] || "").replace(",", "."));
+      const item = {
+        year: Number.isInteger(year) && year > 1800 && year < 2200 ? year : null,
+        rating: Number.isFinite(rating) && rating > 0 ? rating : null
+      };
+      if (!detailsByTitle.has(key)) detailsByTitle.set(key, []);
+      detailsByTitle.get(key).push(item);
+    }
+    const metadata = new Map();
+    for (const [key, items] of detailsByTitle) {
+      if (!fichaTitles.has(key)) continue;
+      items.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (b.year ?? 0) - (a.year ?? 0));
+      metadata.set(key, items[0]);
+    }
+    return metadata;
+  }
+  function compareSeries(a, b) {
+    const ratingA = Number.isFinite(a.rating) ? a.rating : -1;
+    const ratingB = Number.isFinite(b.rating) ? b.rating : -1;
+    if (ratingA !== ratingB) return ratingB - ratingA;
+    return (b.year || 0) - (a.year || 0) || a.title.localeCompare(b.title, "pt-BR");
+  }
+
   let lastSeriesProgressSave = 0;
   function readSeriesProgress() { try { const value=JSON.parse(localStorage.getItem(SERIES_PROGRESS_KEY)||"[]"); return Array.isArray(value)?value:[]; } catch { return []; } }
   function writeSeriesProgress(items) { try { localStorage.setItem(SERIES_PROGRESS_KEY,JSON.stringify(items.slice(0,30))); } catch(error) { console.warn("Não foi possível salvar o progresso das séries:",error); } }
@@ -41,14 +91,15 @@
   function renderGrid() {
     state.pageSize = window.matchMedia("(min-width: 901px)").matches ? 35 : 30;
     const term = search.value.trim().toLocaleLowerCase("pt-BR");
-    const items = (state.index?.series || []).filter(s => s.title.toLocaleLowerCase("pt-BR").includes(term));
+    const items = (state.index?.series || []).filter(s => s.title.toLocaleLowerCase("pt-BR").includes(term)).sort(compareSeries);
     const totalPages = Math.max(1, Math.ceil(items.length / state.pageSize));
     state.page = Math.min(state.page, totalPages);
     const start = (state.page - 1) * state.pageSize;
     const visible = items.slice(start, start + state.pageSize);
     grid.innerHTML = visible.map(s => {
       const image = s.poster ? '<img loading="lazy" src="'+safe(s.poster)+'" alt="Capa de '+safe(s.title)+'">' : '<div class="poster-fallback">'+safe(s.title.slice(0,1).toUpperCase())+'</div>';
-      return '<article class="series-card" data-id="'+safe(s.id)+'">'+image+'<h3>'+safe(s.title)+'</h3><p>'+s.season_count+' temporadas · '+s.episode_count+' episódios</p></article>';
+      const ratingYear = (Number.isFinite(s.rating) ? '★ '+s.rating.toFixed(1).replace(".", ",") : 'Sem avaliação') + (s.year ? ' · '+s.year : '');
+      return '<article class="series-card" data-id="'+safe(s.id)+'">'+image+'<h3>'+safe(s.title)+'</h3><p class="series-rating-year">'+safe(ratingYear)+'</p><p>'+s.season_count+' temporadas · '+s.episode_count+' episódios</p></article>';
     }).join("");
     $("empty").hidden = items.length !== 0;
     renderPagination(totalPages, items.length);
@@ -163,6 +214,19 @@
       const response = await fetch(DATA_ROOT+"series-index.json", {cache:"no-store"});
       if (!response.ok) throw new Error("HTTP "+response.status);
       state.index = await response.json();
+      try {
+        const metadata = await loadSeriesMetadata();
+        for (const item of state.index.series) {
+          const match = metadata.get(normalizeCatalogTitle(item.title));
+          if (match) {
+            item.rating = match.rating;
+            item.year = match.year;
+          }
+        }
+      } catch (metadataError) {
+        console.warn("Não foi possível carregar avaliação e ano das séries:", metadataError);
+      }
+      state.index.series.sort(compareSeries);
       $("series-count").textContent = state.index.series_count.toLocaleString("pt-BR");
       $("episode-count").textContent = state.index.episode_count.toLocaleString("pt-BR");
       renderGrid();
