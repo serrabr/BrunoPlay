@@ -33,7 +33,8 @@ jobs:
       - name: Preparar arquivos do catálogo
         run: |
           mkdir -p catalog-data
-          cp catalog-source/filmescombr.m3u catalog-source/fichas.txt catalog-source/detalhes.txt catalog-data/
+          cp catalog-source/filmescombr.m3u catalog-source/fichas.txt catalog-source/detalhes.txt catalog-source/CanaisBR.m3U catalog-data/
+          cp -R catalog-source/catalog catalog-data/catalog
           rm -rf catalog-source
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
