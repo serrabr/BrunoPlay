@@ -56,7 +56,7 @@
     for (const fields of seriesMetadataRows(source)) {
       if (fields[0] !== "s" || fields.length < 5) continue;
       const key = normalizeSeriesTitle(fields[1]); if (!key) continue;
-      const item = {tmdbId:fields[2]||"",posterPath:fields[3]||"",genres:fields[4]||""};
+      const item = {tmdbId:fields[2]||"",posterPath:fields[3]||"",genres:fields[4]||"",originCountry:fields[5]||""};
       const old = index.get(key);
       if (!old || (!old.tmdbId && item.tmdbId) || (!old.posterPath && item.posterPath)) index.set(key,item);
     }
@@ -78,6 +78,7 @@
       const key = normalizeSeriesTitle(s.title), ficha = seriesFichaIndex.get(key);
       if (ficha) {
         s.tmdb_id=ficha.tmdbId; s.genres=ficha.genres;
+        if (ficha.originCountry) s.origin_country=ficha.originCountry.split(/[;,|]/).map(v=>v.trim()).filter(Boolean);
         if ((!s.poster || !/^https?:\/\//i.test(s.poster)) && ficha.posterPath)
           s.poster=seriesPosterBase+(ficha.posterPath.startsWith("/")?ficha.posterPath:"/"+ficha.posterPath);
       }
@@ -98,6 +99,16 @@
   function seriesGenres(series) {
     return String(series.genres || "").split(",").map(g=>g.trim()).filter(Boolean);
   }
+  function isJapaneseAnime(series) {
+    const genres=seriesGenres(series).map(g=>g.toLocaleLowerCase("pt-BR"));
+    const animation=genres.some(g=>g==="animação"||g==="animation");
+    const rawCountry=series.origin_country ?? series.originCountry ?? series.origin_countries ?? series.country ?? "";
+    const countries=(Array.isArray(rawCountry)?rawCountry:String(rawCountry).split(/[;,|]/))
+      .map(value=>String(value).trim().toUpperCase()).filter(Boolean);
+    const japanese=countries.includes("JP")||countries.includes("JPN")||
+      String(series.original_language||"").toLowerCase()==="ja";
+    return animation && japanese;
+  }
   function createSeriesCard(s) {
     const image = s.poster ? '<img loading="lazy" src="'+safe(s.poster)+'" alt="Capa de '+safe(s.title)+'">' : '<div class="poster-fallback">'+safe(s.title.slice(0,1).toUpperCase())+'</div>';
     const year = Number.isFinite(s.year) ? String(s.year) : "Ano não informado";
@@ -116,9 +127,12 @@
       const launches=all.filter(s=>s.year===latestYear);
       if(launches.length)groups.push({name:"Lançamentos "+latestYear,items:launches});
     }
-    const genres=[...new Set(all.flatMap(seriesGenres))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+    const animes=all.filter(isJapaneseAnime);
+    if(animes.length)groups.push({name:"Animes",items:animes});
+    const nonAnime=all.filter(s=>!isJapaneseAnime(s));
+    const genres=[...new Set(nonAnime.flatMap(seriesGenres))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
     for(const genre of genres){
-      const items=all.filter(s=>seriesGenres(s).some(g=>g.toLocaleLowerCase("pt-BR")===genre.toLocaleLowerCase("pt-BR")));
+      const items=nonAnime.filter(s=>seriesGenres(s).some(g=>g.toLocaleLowerCase("pt-BR")===genre.toLocaleLowerCase("pt-BR")));
       if(items.length)groups.push({name:genre,items});
     }
     if(all.length)groups.push({name:"Todas as séries",items:all});
@@ -156,8 +170,9 @@
     const term = search.value.trim().toLocaleLowerCase("pt-BR");
     let items=(state.index?.series||[]).filter(s=>s.title.toLocaleLowerCase("pt-BR").includes(term));
     if(state.selectedCategory==="Todas as séries"){} 
+    else if(state.selectedCategory==="Animes"){items=items.filter(isJapaneseAnime);}
     else if(state.selectedCategory?.startsWith("Lançamentos ")){const year=Number(state.selectedCategory.slice(12));items=items.filter(s=>s.year===year);}
-    else if(state.selectedCategory){items=items.filter(s=>seriesGenres(s).some(g=>g.toLocaleLowerCase("pt-BR")===state.selectedCategory.toLocaleLowerCase("pt-BR")));}
+    else if(state.selectedCategory){items=items.filter(s=>!isJapaneseAnime(s)&&seriesGenres(s).some(g=>g.toLocaleLowerCase("pt-BR")===state.selectedCategory.toLocaleLowerCase("pt-BR")));}
     const totalPages=Math.max(1,Math.ceil(items.length/state.pageSize));
     state.page=Math.min(state.page,totalPages);
     const start=(state.page-1)*state.pageSize;
