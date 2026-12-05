@@ -99,25 +99,24 @@ let moviePosterBase = "https://image.tmdb.org/t/p/w342";
 
 function normalizeCatalogTitle(value) {
   return String(value || "").toLocaleLowerCase("pt-BR")
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-    .replace(/\\(\\d{4}\\)/g, "")
-    .replace(/\\b(legendado|dublado|dual audio|dual-audio|nacional|original)\\b/gi, " ")
-    .replace(/\\[[^\\]]*\\]/g, " ")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\(\d{4}\)/g, "")
+    .replace(/\b(legendado|dublado|dual audio|dual-audio|nacional|original)\b/gi, " ")
+    .replace(/\[[^\]]*\]/g, " ")
     .replace(/[^a-z0-9 ]/g, " ")
-    .replace(/\\s+/g, " ").trim();
+    .replace(/\s+/g, " ").trim();
 }
 
 function metadataRows(source) {
-  return source.split(/\\r?\\n/)
-    .map(line => line.trimEnd())
+  return source.split(/\r?\n/)
     .filter(line => line.trim() && !line.trim().startsWith("#") && !line.trim().startsWith("capa:"))
-    .map(line => line.split("\\t"));
+    .map(line => line.split("\t"));
 }
 
 function parseFichaIndex(source) {
   const index = new Map();
-  const base = source.match(/^capa:\\s*(https?:\\/\\/\\S+)/mi);
-  if (base) moviePosterBase = base[1].replace(/\\/+$/, "");
+  const base = source.match(/^capa:\s*(https?:\/\/\S+)/mi);
+  if (base) moviePosterBase = base[1].replace(/\/+$/, "");
   for (const fields of metadataRows(source)) {
     if (fields[0] !== "f" || fields.length < 5) continue;
     const key = normalizeCatalogTitle(fields[1]);
@@ -145,7 +144,7 @@ function parseDetailsIndex(source) {
     const item = {
       year: numberOrNull(fields[2]),
       rating: numberOrNull(fields[3]),
-      certification: fields[4] || "",
+      certification: (fields[4] || "").trim(),
       popularity: numberOrNull(fields[5])
     };
     const list = index.get(key) || [];
