@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const DATA_ROOT = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/main/catalog/";
+  const DATA_ROOT = "https://raw.githubusercontent.com/bruno084-dev/Brunocanais/main/catalog/";
   const $ = (id) => document.getElementById(id);
   const state = { index: null, current: null, season: null, detailCache: new Map(), page: 1, pageSize: 30, currentData: null, activePlayback: null };
   const SERIES_PROGRESS_KEY = "brunoplay.continue.series.v1";
@@ -11,7 +11,7 @@
       .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   }
   async function loadSeriesMetadata() {
-    const base = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/";
+    const base = "https://raw.githubusercontent.com/bruno084-dev/Brunocanais/refs/heads/main/";
     const [fichasResponse, detalhesResponse] = await Promise.all([
       fetch(base + "fichas.txt", { cache: "no-store" }),
       fetch(base + "detalhes.txt", { cache: "no-store" })
