@@ -317,16 +317,16 @@ function openPlayer(movie) {
   detailsPoster.onerror = () => { detailsPoster.onerror = null; detailsPoster.src = fallbackPoster(); };
   detailsPoster.alt = "Pôster de " + movie.title;
   detailsMeta.innerHTML = "";
-  for (const value of [movie.year || "Ano não informado", movie.group || "Categoria não informada"]) {
+  const detailTags = [
+    { className: "detail-year", text: movie.year || "Ano não informado" },
+    ...(Number.isFinite(movie.rating) ? [{ className: "movie-rating", text: "★ " + movie.rating.toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) }] : []),
+    { className: "detail-genre", text: movie.group || "Gênero não informado" }
+  ];
+  for (const item of detailTags) {
     const tag = document.createElement("span");
-    tag.textContent = value;
+    tag.className = item.className;
+    tag.textContent = item.text;
     detailsMeta.append(tag);
-  }
-  if (Number.isFinite(movie.rating)) {
-    const ratingTag = document.createElement("span");
-    ratingTag.className = "movie-rating";
-    ratingTag.textContent = "★ Nota " + movie.rating.toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
-    detailsMeta.append(ratingTag);
   }
   detailsDescription.textContent = "Buscando sinopse…";
   movieDetails.hidden = false;
@@ -394,11 +394,17 @@ function createMovieCard(movie) {
   title.textContent = movie.title;
   const meta = document.createElement("span");
   meta.className = "movie-meta";
-  const cardMeta = [movie.year || "Ano não informado", movie.group];
-  if (Number.isFinite(movie.rating)) {
-    cardMeta.push("★ " + movie.rating.toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}));
+  const cardMeta = [
+    { className: "meta-year", text: movie.year || "Ano não informado" },
+    ...(Number.isFinite(movie.rating) ? [{ className: "meta-rating", text: "★ " + movie.rating.toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) }] : []),
+    ...(movie.group ? [{ className: "meta-genre", text: movie.group }] : [])
+  ];
+  for (const item of cardMeta) {
+    const tag = document.createElement("span");
+    tag.className = item.className;
+    tag.textContent = item.text;
+    meta.append(tag);
   }
-  meta.textContent = cardMeta.filter(Boolean).join(" • ");
   info.append(title, meta);
   card.append(poster, info);
   card.addEventListener("click", () => openPlayer(movie));
