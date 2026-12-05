@@ -120,3 +120,10 @@ footer{padding:27px clamp(20px,5vw,76px);background:#ffffff03;border-color:var(-
 }
 @media(max-width:380px){.topbar>.brand{font-size:16px}.topbar>.main-nav a,.topbar>nav.main-nav a{font-size:11px;padding:3px 6px}}
 
+
+
+/* Botão para remover itens da seção Continuar assistindo */
+.continue-series-item{position:relative;min-width:0}
+.continue-series-card{width:100%;height:100%;padding-right:34px}
+.continue-series-item .continue-remove{position:absolute;top:5px;right:5px;z-index:2;width:25px;height:25px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:#2b2029;color:#fff;font:600 19px/1 Arial,sans-serif;cursor:pointer}
+.continue-series-item .continue-remove:hover{background:#b91d3d;border-color:var(--accent)}
