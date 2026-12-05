@@ -496,3 +496,14 @@ footer{padding-top:30px;padding-bottom:30px;background:linear-gradient(90deg,rgb
 }
 .continue-remove:hover{background:#b91c32;border-color:#e50924;transform:scale(1.06)}
 .continue-remove:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+
+/* Etiquetas visuais de ano, nota e categoria dos filmes */
+.movie-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:7px;white-space:normal;overflow:visible}
+.movie-meta span,.details-meta span{display:inline-flex;align-items:center;min-height:21px;padding:3px 7px;border:1px solid rgba(255,255,255,.09);border-radius:5px;background:rgba(255,255,255,.045);font-size:10px;line-height:1.2;color:#aeb7c5}
+.movie-meta .meta-year,.details-meta .detail-year{color:#dce2ec}
+.movie-meta .meta-rating,.details-meta .movie-rating{color:#ffd5dc;border-color:rgba(255,49,85,.3);background:rgba(255,49,85,.1);font-weight:700}
+.movie-meta .meta-genre,.details-meta .detail-genre{color:#b7aeb9}
+.details-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:17px}
+.details-meta span{padding:7px 10px;font-size:11px}
+@media(max-width:700px){.movie-meta{gap:4px;margin-top:6px}.movie-meta span{font-size:8px;min-height:19px;padding:3px 5px}.details-meta{gap:6px;margin-bottom:11px}.details-meta span{font-size:10px;padding:6px 7px}}
