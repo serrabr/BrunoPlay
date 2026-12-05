@@ -32,7 +32,12 @@
 .continue-series-heading{margin-bottom:14px}
 .continue-series-heading h3{font:700 21px Outfit,sans-serif;margin:6px 0 0}
 .continue-series-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.continue-series-item{position:relative;min-width:0}
 .continue-series-card{display:flex;align-items:center;gap:11px;min-width:0;padding:9px;border:1px solid var(--line);border-radius:10px;background:#111620;color:var(--text);text-align:left;cursor:pointer}
+.continue-series-card{width:100%;height:100%;padding-right:34px}
+.continue-remove{position:absolute;top:5px;right:5px;z-index:2;width:25px;height:25px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:#252b36;color:#fff;font:600 19px/1 Arial,sans-serif;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+.continue-remove:hover{background:#b83242;border-color:#e46a76;transform:scale(1.06)}
+.continue-remove:focus-visible{outline:2px solid #9cb8ff;outline-offset:2px}
 .continue-series-card:hover{border-color:#9cb8ff88;background:#151d2a}
 .continue-series-card img{width:52px;aspect-ratio:2/3;object-fit:cover;border-radius:6px;background:#182130;flex-shrink:0}
 .continue-series-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:6px}
