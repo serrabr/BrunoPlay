@@ -1,4 +1,4 @@
-const PLAYLIST_URL = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/filmescombr.m3u";
+const PLAYLIST_URL = "./catalog-data/filmescombr.m3u";
 function getPageSize() { return window.matchMedia("(max-width: 700px)").matches ? 20 : 24; }
 const search = document.querySelector("#search");
 const categoryRows = document.querySelector("#category-rows");
@@ -142,8 +142,8 @@ function normalizeMovieText(value) {
 }
 
 const TMDB_WORKER_URL = "https://brunoplay-tmdb.bruno084i.workers.dev/";
-const TMDB_FICHAS_URL = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/fichas.txt";
-const TMDB_DETALHES_URL = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/detalhes.txt";
+const TMDB_FICHAS_URL = "./catalog-data/fichas.txt";
+const TMDB_DETALHES_URL = "./catalog-data/detalhes.txt";
 let tmdbIndexPromise = null;
 let synopsisRequest = 0;
 
