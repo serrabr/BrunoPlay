@@ -1,0 +1,54 @@
+name: Publicar BrunoPlay no GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+      - integracao-sinopse-tmdb
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar BrunoPlay
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Baixar fontes do catálogo
+        uses: actions/checkout@v4
+        with:
+          repository: bruno084-dev/Brunocanais
+          ref: main
+          path: catalog-source
+      - name: Preparar arquivos do catálogo
+        run: |
+          mkdir -p catalog-data
+          cp catalog-source/filmescombr.m3u catalog-source/fichas.txt catalog-source/detalhes.txt catalog-data/
+          rm -rf catalog-source
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Enviar arquivos do site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
