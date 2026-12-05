@@ -48,6 +48,7 @@ function renderMovieContinue() {
   const items = readMovieProgress().filter(item => item && item.url && item.position > 0);
   grid.innerHTML = ""; section.hidden = items.length === 0;
   items.slice(0, 8).forEach(item => {
+    const wrapper = document.createElement("div"); wrapper.className = "continue-item";
     const card = document.createElement("button"); card.type = "button"; card.className = "continue-card";
     const poster = document.createElement("img"); poster.loading = "lazy"; poster.alt = "Pôster de " + item.title;
     poster.src = isHttp(item.logo || "") ? item.logo : fallbackPoster();
@@ -60,7 +61,9 @@ function renderMovieContinue() {
     const fill = document.createElement("i"); fill.style.width = (item.duration > 0 ? Math.min(100,item.position/item.duration*100) : 0) + "%";
     track.append(fill); info.append(title,meta,track); card.append(poster,info);
     card.addEventListener("click", () => { const movie = movies.find(candidate => candidate.url === item.url) || {title:item.title,url:item.url,logo:item.logo,year:item.year,group:item.group}; openPlayer(movie); startPlayback(); });
-    grid.append(card);
+    const remove = document.createElement("button"); remove.type = "button"; remove.className = "continue-remove"; remove.textContent = "×"; remove.setAttribute("aria-label", "Remover " + item.title + " de Continuar assistindo"); remove.title = "Remover da lista";
+    remove.addEventListener("click", event => { event.stopPropagation(); writeMovieProgress(readMovieProgress().filter(entry => entry.url !== item.url)); renderMovieContinue(); });
+    wrapper.append(card, remove); grid.append(wrapper);
   });
 }
 function parseM3U(source) {
