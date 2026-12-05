@@ -1,4 +1,4 @@
-const PLAYLIST_URL = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/filmescombr.m3u";
+const PLAYLIST_URL = "./catalog-data/filmescombr.m3u";
 function getPageSize() { return window.matchMedia("(max-width: 700px)").matches ? 20 : 24; }
 const search = document.querySelector("#search");
 const categoryRows = document.querySelector("#category-rows");
@@ -507,7 +507,7 @@ async function loadCatalog() {
     movies = parseM3U(await response.text());
     if (!movies.length) throw new Error("Lista sem entradas válidas");
     try {
-      const popularityResponse = await fetch("https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/refs/heads/main/popularidade_2026.m3u?v=1", { cache: "no-store" });
+      const popularityResponse = await fetch("./catalog-data/popularidade_2026.m3u", { cache: "no-store" });
       if (popularityResponse.ok) popularity2026 = parsePopularity2026(await popularityResponse.text());
       else console.warn("Índice de popularidade 2026 indisponível; mantendo a ordem original.");
     } catch (popularityError) {
