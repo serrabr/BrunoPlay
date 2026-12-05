@@ -109,8 +109,8 @@
   function getSeriesGroups(term = "") {
     const normalizedTerm=term.trim().toLocaleLowerCase("pt-BR");
     const all=(state.index?.series||[]).filter(s=>s.title.toLocaleLowerCase("pt-BR").includes(normalizedTerm));
-    const years=all.map(s=>s.year).filter(Number.isFinite);
-    const latestYear=years.length?Math.max(...years):null;
+    const catalogYears=(state.index?.series||[]).map(s=>s.year).filter(Number.isFinite);
+    const latestYear=catalogYears.length?Math.max(...catalogYears):null;
     const groups=[];
     if(latestYear!==null){
       const launches=all.filter(s=>s.year===latestYear);
@@ -154,7 +154,6 @@
   function renderGrid() {
     state.pageSize = window.matchMedia("(min-width: 901px)").matches ? 35 : 30;
     const term = search.value.trim().toLocaleLowerCase("pt-BR");
-    const group=getSeriesGroups("").find(g=>g.name===state.selectedCategory);
     let items=(state.index?.series||[]).filter(s=>s.title.toLocaleLowerCase("pt-BR").includes(term));
     if(state.selectedCategory==="Todas as séries"){} 
     else if(state.selectedCategory?.startsWith("Lançamentos ")){const year=Number(state.selectedCategory.slice(12));items=items.filter(s=>s.year===year);}
