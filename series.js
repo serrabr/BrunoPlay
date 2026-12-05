@@ -169,16 +169,18 @@
     state.pageSize = window.matchMedia("(min-width: 901px)").matches ? 35 : 30;
     const term = search.value.trim().toLocaleLowerCase("pt-BR");
     let items=(state.index?.series||[]).filter(s=>s.title.toLocaleLowerCase("pt-BR").includes(term));
-    if(state.selectedCategory==="Todas as séries"){} 
-    else if(state.selectedCategory==="Animes"){items=items.filter(isJapaneseAnime);}
-    else if(state.selectedCategory?.startsWith("Lançamentos ")){const year=Number(state.selectedCategory.slice(12));items=items.filter(s=>s.year===year);}
-    else if(state.selectedCategory){items=items.filter(s=>!isJapaneseAnime(s)&&seriesGenres(s).some(g=>g.toLocaleLowerCase("pt-BR")===state.selectedCategory.toLocaleLowerCase("pt-BR")));}
+    if(!term){
+      if(state.selectedCategory==="Todas as séries"){} 
+      else if(state.selectedCategory==="Animes"){items=items.filter(isJapaneseAnime);}
+      else if(state.selectedCategory?.startsWith("Lançamentos ")){const year=Number(state.selectedCategory.slice(12));items=items.filter(s=>s.year===year);}
+      else if(state.selectedCategory){items=items.filter(s=>!isJapaneseAnime(s)&&seriesGenres(s).some(g=>g.toLocaleLowerCase("pt-BR")===state.selectedCategory.toLocaleLowerCase("pt-BR")));}
+    }
     const totalPages=Math.max(1,Math.ceil(items.length/state.pageSize));
     state.page=Math.min(state.page,totalPages);
     const start=(state.page-1)*state.pageSize;
     $("grid").innerHTML=items.slice(start,start+state.pageSize).map(createSeriesCard).join("");
-    $("category-title").textContent=state.selectedCategory||"Todas as séries";
-    $("category-status").textContent=items.length+(items.length===1?" série nesta seleção":" séries nesta seleção")+" · "+state.pageSize+" por página";
+    $("category-title").textContent=term?"Resultados da busca":(state.selectedCategory||"Todas as séries");
+    $("category-status").textContent=items.length+(items.length===1?" série encontrada":" séries encontradas")+" · "+state.pageSize+" por página";
     $("category-count").textContent=items.length.toLocaleString("pt-BR")+" séries";
     $("empty").hidden=items.length!==0;
     renderPagination(totalPages,items.length);
@@ -276,7 +278,22 @@
   $("back").addEventListener("click", () => { $("detail-view").hidden=true; $("catalog-view").hidden=false; state.current=null; });
   $("close-player").addEventListener("click", () => { $("video").pause(); saveSeriesProgress(true); $("video").removeAttribute("src"); $("video").load(); $("player").hidden=true; state.activePlayback=null; });
   $("player").addEventListener("click", e => { if(e.target === $("player")) $("close-player").click(); });
-  search.addEventListener("input", () => { state.page=1; if(state.selectedCategory)renderGrid(); else renderSeriesShelves(); });
+  search.addEventListener("input", () => {
+    state.page=1;
+    if(search.value.trim()){
+      $("category-view").hidden=false;
+      $("shelves-view").hidden=true;
+      renderGrid();
+    } else if(state.selectedCategory){
+      $("category-view").hidden=false;
+      $("shelves-view").hidden=true;
+      renderGrid();
+    } else {
+      $("category-view").hidden=true;
+      $("shelves-view").hidden=false;
+      renderSeriesShelves();
+    }
+  });
   let lastResponsivePageSize = state.pageSize;
   window.addEventListener("resize", () => {
     const nextPageSize = window.matchMedia("(min-width: 901px)").matches ? 35 : 30;
