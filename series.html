@@ -6,7 +6,7 @@
 <title>BrunoPlay — Séries</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="series.css?v=metadados-series-1">
+<link rel="stylesheet" href="series.css?v=series-generos-lancamentos-1">
 </head>
 <body>
 <header class="topbar">
@@ -23,9 +23,14 @@
       <div class="continue-series-heading"><span class="eyebrow">SUA EXPERIÊNCIA</span><h3>Continuar assistindo</h3></div>
       <div id="continue-series-grid" class="continue-series-grid"></div>
     </section>
-    <div id="grid" class="grid"></div>
-    <nav id="pagination" class="pagination" aria-label="Paginação do catálogo"></nav>
-    <p id="empty" class="empty" hidden>Nenhuma série encontrada.</p>
+    <section id="shelves-view" class="series-shelves-view"><div id="category-rows" class="series-category-rows"></div></section>
+    <section id="category-view" class="series-category-view" hidden>
+      <button class="back" id="category-back">← Voltar às categorias</button>
+      <div class="series-category-page-heading"><div><span class="eyebrow">CATÁLOGO POR CATEGORIA</span><h2 id="category-title">Todas as séries</h2><p id="category-status"></p></div><span id="category-count" class="series-category-count"></span></div>
+      <div id="grid" class="grid"></div>
+      <nav id="pagination" class="pagination" aria-label="Paginação do catálogo"></nav>
+      <p id="empty" class="empty" hidden>Nenhuma série encontrada.</p>
+    </section>
   </section>
   <section id="detail-view" hidden>
     <button class="back" id="back">← Todas as séries</button>
@@ -36,5 +41,5 @@
 </main>
 <footer><span class="brand"><span class="brand-mark">B</span><span>Bruno<span class="light">Play</span></span></span><span>Catálogo conectado ao Brunocanais.</span></footer>
 <div class="player" id="player" hidden><div class="player-panel"><div class="player-head"><div><span class="eyebrow">REPRODUZINDO NO BRUNOPLAY</span><h3 id="playing-title"></h3></div><button id="close-player" aria-label="Fechar">×</button></div><video id="video" controls playsinline preload="metadata"></video><p id="player-note">Se a fonte não iniciar, experimente outra opção de áudio/idioma.</p></div></div>
-<script src="series.js?v=metadados-series-1"></script>
+<script src="series.js?v=series-generos-lancamentos-1"></script>
 </body></html>
