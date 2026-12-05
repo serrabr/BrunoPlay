@@ -190,11 +190,11 @@ function markLegendadoDuplicates(list) {
   const getPairKey = movie => normalizeCatalogTitle(movie.title) + "|" +
     (movie.year !== null && movie.year !== undefined ? movie.year : "sem-ano");
   for (const movie of list) {
-    const isLegendado = /\\blegendad[oa]s?\\b/i.test(movie.title);
+    const isLegendado = /\blegendad[oa]s?\b/i.test(movie.title);
     if (!isLegendado) normalVersions.add(getPairKey(movie));
   }
   for (const movie of list) {
-    const isLegendado = /\\blegendad[oa]s?\\b/i.test(movie.title);
+    const isLegendado = /\blegendad[oa]s?\b/i.test(movie.title);
     movie._legendadoComDublado = isLegendado && normalVersions.has(getPairKey(movie));
   }
 }
