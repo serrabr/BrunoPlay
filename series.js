@@ -38,6 +38,63 @@
   const grid = $("grid"), search = $("search");
   const safe = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function showCatalogStatus(message) { $("status").textContent = message; }
+  let seriesFichaIndex = new Map();
+  let seriesDetailsIndex = new Map();
+  let seriesPosterBase = "https://image.tmdb.org/t/p/w342";
+  function normalizeSeriesTitle(value) {
+    return String(value || "").toLocaleLowerCase("pt-BR").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/\(\d{4}\)/g, "")
+      .replace(/\b(legendado|dublado|dual audio|dual-audio|nacional|original)\b/gi, " ")
+      .replace(/\[[^\]]*\]/g, " ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function seriesMetadataRows(source) {
+    return source.split(/\r?\n/).filter(line => line.trim() && !line.trim().startsWith("#") && !line.trim().startsWith("capa:")).map(line => line.split("\t"));
+  }
+  function parseSeriesFichaIndex(source) {
+    const index = new Map(), base = source.match(/^capa:\s*(https?:\/\/\S+)/mi);
+    if (base) seriesPosterBase = base[1].replace(/\/+$/, "");
+    for (const fields of seriesMetadataRows(source)) {
+      if (fields[0] !== "s" || fields.length < 5) continue;
+      const key = normalizeSeriesTitle(fields[1]); if (!key) continue;
+      const item = {tmdbId:fields[2]||"",posterPath:fields[3]||"",genres:fields[4]||""};
+      const old = index.get(key);
+      if (!old || (!old.tmdbId && item.tmdbId) || (!old.posterPath && item.posterPath)) index.set(key,item);
+    }
+    return index;
+  }
+  function parseSeriesDetailsIndex(source) {
+    const index = new Map();
+    for (const fields of seriesMetadataRows(source)) {
+      if (fields[0] !== "s" || fields.length < 6) continue;
+      const key = normalizeSeriesTitle(fields[1]); if (!key) continue;
+      const num = v => v && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null;
+      const item = {year:num(fields[2]),rating:num(fields[3]),certification:(fields[4]||"").trim(),popularity:num(fields[5])};
+      const rows = index.get(key) || []; rows.push(item); index.set(key,rows);
+    }
+    return index;
+  }
+  function enrichAndSortSeries(list) {
+    for (const s of list) {
+      const key = normalizeSeriesTitle(s.title), ficha = seriesFichaIndex.get(key);
+      if (ficha) {
+        s.tmdb_id=ficha.tmdbId; s.genres=ficha.genres;
+        if ((!s.poster || !/^https?:\/\//i.test(s.poster)) && ficha.posterPath)
+          s.poster=seriesPosterBase+(ficha.posterPath.startsWith("/")?ficha.posterPath:"/"+ficha.posterPath);
+      }
+      const rows=seriesDetailsIndex.get(key)||[], d=rows.length===1?rows[0]:null;
+      if (d) {s.year=d.year;s.rating=d.rating;s.certification=d.certification;s.popularity=d.popularity;}
+    }
+    return [...list].map((s,i)=>({...s,_order:i})).sort((a,b)=>{
+      const ay=Number.isFinite(a.year)?a.year:null, by=Number.isFinite(b.year)?b.year:null;
+      if(ay!==by){if(ay===null)return 1;if(by===null)return -1;return by-ay;}
+      const ap=Number.isFinite(a.popularity)&&a.popularity>0?a.popularity:null, bp=Number.isFinite(b.popularity)&&b.popularity>0?b.popularity:null;
+      if(ap!==bp){if(ap===null)return 1;if(bp===null)return -1;return bp-ap;}
+      const ar=Number.isFinite(a.rating)?a.rating:null, br=Number.isFinite(b.rating)?b.rating:null;
+      if(ar!==br){if(ar===null)return 1;if(br===null)return -1;return br-ar;}
+      return a._order-b._order;
+    }).map(({_order,...s})=>s);
+  }
+
   function renderGrid() {
     state.pageSize = window.matchMedia("(min-width: 901px)").matches ? 35 : 30;
     const term = search.value.trim().toLocaleLowerCase("pt-BR");
@@ -163,6 +220,13 @@
       const response = await fetch(DATA_ROOT+"series-index.json", {cache:"no-store"});
       if (!response.ok) throw new Error("HTTP "+response.status);
       state.index = await response.json();
+      const metadata = await Promise.allSettled([
+        fetch("./catalog-data/fichas.txt", {cache:"no-store"}).then(r => {if(!r.ok) throw new Error("fichas HTTP "+r.status); return r.text();}),
+        fetch("./catalog-data/detalhes.txt", {cache:"no-store"}).then(r => {if(!r.ok) throw new Error("detalhes HTTP "+r.status); return r.text();})
+      ]);
+      if(metadata[0].status==="fulfilled") seriesFichaIndex=parseSeriesFichaIndex(metadata[0].value);
+      if(metadata[1].status==="fulfilled") seriesDetailsIndex=parseSeriesDetailsIndex(metadata[1].value);
+      state.index.series=enrichAndSortSeries(state.index.series||[]);
       $("series-count").textContent = state.index.series_count.toLocaleString("pt-BR");
       $("episode-count").textContent = state.index.episode_count.toLocaleString("pt-BR");
       renderGrid();
