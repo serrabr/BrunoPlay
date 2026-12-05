@@ -2,7 +2,9 @@ name: Publicar BrunoPlay no GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - integracao-sinopse-tmdb
   workflow_dispatch:
 
 permissions:
@@ -18,12 +20,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar repositório
+      - name: Baixar BrunoPlay
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - name: Baixar fontes do catálogo
         uses: actions/checkout@v4
         with:
-          repository: bruno084i-cyber/Brunocanais
+          repository: bruno084-dev/Brunocanais
           ref: main
           path: catalog-source
       - name: Preparar arquivos do catálogo
