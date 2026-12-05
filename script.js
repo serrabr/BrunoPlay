@@ -1,4 +1,5 @@
-const PLAYLIST_URL = "./catalog-data/filmescombr.m3u";
+const BRUNOCANAIS_RAW = "https://raw.githubusercontent.com/bruno084-dev/Brunocanais/main/";
+const PLAYLIST_URL = BRUNOCANAIS_RAW + "filmescombr.m3u";
 function getPageSize() { return window.matchMedia("(max-width: 700px)").matches ? 20 : 24; }
 const search = document.querySelector("#search");
 const categoryRows = document.querySelector("#category-rows");
@@ -260,8 +261,8 @@ function normalizeMovieText(value) {
 }
 
 const TMDB_WORKER_URL = "https://brunoplay-tmdb.bruno084i.workers.dev/";
-const TMDB_FICHAS_URL = "./catalog-data/fichas.txt";
-const TMDB_DETALHES_URL = "./catalog-data/detalhes.txt";
+const TMDB_FICHAS_URL = BRUNOCANAIS_RAW + "fichas.txt";
+const TMDB_DETALHES_URL = BRUNOCANAIS_RAW + "detalhes.txt";
 let tmdbIndexPromise = null;
 let synopsisRequest = 0;
 
@@ -722,11 +723,11 @@ async function loadCatalog() {
     movies = parseM3U(await response.text());
     if (!movies.length) throw new Error("Lista sem entradas válidas");
     const metadataResults = await Promise.allSettled([
-      fetch("./catalog-data/fichas.txt").then(response => {
+      fetch(BRUNOCANAIS_RAW + "fichas.txt").then(response => {
         if (!response.ok) throw new Error("fichas.txt: HTTP " + response.status);
         return response.text();
       }),
-      fetch("./catalog-data/detalhes.txt").then(response => {
+      fetch(BRUNOCANAIS_RAW + "detalhes.txt").then(response => {
         if (!response.ok) throw new Error("detalhes.txt: HTTP " + response.status);
         return response.text();
       })
