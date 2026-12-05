@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const DATA_ROOT = "https://raw.githubusercontent.com/bruno084i-cyber/Brunocanais/main/catalog/";
+  const DATA_ROOT = "./catalog-data/catalog/";
   const $ = (id) => document.getElementById(id);
   const state = { index: null, current: null, season: null, detailCache: new Map(), page: 1, pageSize: 30, currentData: null, activePlayback: null };
   const SERIES_PROGRESS_KEY = "brunoplay.continue.series.v1";
