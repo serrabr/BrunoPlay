@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integracao-sinopse-tmdb
+      - main
   workflow_dispatch:
 
 permissions:
