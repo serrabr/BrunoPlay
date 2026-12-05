@@ -2,7 +2,7 @@
   "use strict";
   const DATA_ROOT = "./catalog-data/catalog/";
   const $ = (id) => document.getElementById(id);
-  const state = { index: null, current: null, season: null, detailCache: new Map(), page: 1, pageSize: 30, currentData: null, activePlayback: null };
+  const state = { index: null, current: null, season: null, detailCache: new Map(), page: 1, pageSize: 30, currentData: null, activePlayback: null, selectedCategory: null };
   const SERIES_PROGRESS_KEY = "brunoplay.continue.series.v1";
   let lastSeriesProgressSave = 0;
   function readSeriesProgress() { try { const value=JSON.parse(localStorage.getItem(SERIES_PROGRESS_KEY)||"[]"); return Array.isArray(value)?value:[]; } catch { return []; } }
@@ -95,24 +95,79 @@
     }).map(({_order,...s})=>s);
   }
 
+  function seriesGenres(series) {
+    return String(series.genres || "").split(",").map(g=>g.trim()).filter(Boolean);
+  }
+  function createSeriesCard(s) {
+    const image = s.poster ? '<img loading="lazy" src="'+safe(s.poster)+'" alt="Capa de '+safe(s.title)+'">' : '<div class="poster-fallback">'+safe(s.title.slice(0,1).toUpperCase())+'</div>';
+    const year = Number.isFinite(s.year) ? String(s.year) : "Ano não informado";
+    const rating = Number.isFinite(s.rating) ? '★ '+s.rating.toFixed(1) : "Nota não informada";
+    const genres = seriesGenres(s).join(" · ");
+    const genreLine = genres ? '<p class="series-genres">'+safe(genres)+'</p>' : '<p class="series-genres">Gêneros não informados</p>';
+    return '<article class="series-card" data-id="'+safe(s.id)+'">'+image+'<h3>'+safe(s.title)+'</h3><p class="series-year-rating">'+safe(year)+' <span>·</span> '+safe(rating)+'</p>'+genreLine+'<p class="series-episodes">'+s.season_count+' temporadas · '+s.episode_count+' episódios</p></article>';
+  }
+  function getSeriesGroups(term = "") {
+    const normalizedTerm=term.trim().toLocaleLowerCase("pt-BR");
+    const all=(state.index?.series||[]).filter(s=>s.title.toLocaleLowerCase("pt-BR").includes(normalizedTerm));
+    const years=all.map(s=>s.year).filter(Number.isFinite);
+    const latestYear=years.length?Math.max(...years):null;
+    const groups=[];
+    if(latestYear!==null){
+      const launches=all.filter(s=>s.year===latestYear);
+      if(launches.length)groups.push({name:"Lançamentos "+latestYear,items:launches});
+    }
+    const genres=[...new Set(all.flatMap(seriesGenres))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+    for(const genre of genres){
+      const items=all.filter(s=>seriesGenres(s).some(g=>g.toLocaleLowerCase("pt-BR")===genre.toLocaleLowerCase("pt-BR")));
+      if(items.length)groups.push({name:genre,items});
+    }
+    if(all.length)groups.push({name:"Todas as séries",items:all});
+    return groups;
+  }
+  function renderSeriesShelves() {
+    const rows=$("category-rows"), term=search.value.trim();
+    rows.innerHTML="";
+    for(const group of getSeriesGroups(term)){
+      const section=document.createElement("section");section.className="series-category-row";
+      const heading=document.createElement("div");heading.className="series-category-heading";
+      const title=document.createElement("h3");title.textContent=group.name;
+      const view=document.createElement("button");view.type="button";view.className="series-view-category";
+      view.textContent="Ver todos ("+group.items.length+") →";
+      view.addEventListener("click",()=>openSeriesCategory(group.name));
+      heading.append(title,view);
+      const preview=document.createElement("div");preview.className="series-preview-grid";
+      group.items.slice(0,8).forEach(series=>preview.insertAdjacentHTML("beforeend",createSeriesCard(series)));
+      section.append(heading,preview);rows.append(section);
+    }
+    if(!rows.children.length){const note=document.createElement("p");note.className="empty";note.textContent="Nenhuma série encontrada.";rows.append(note);}
+  }
+  function openSeriesCategory(name) {
+    state.selectedCategory=name;state.page=1;
+    $("category-view").hidden=false;$("shelves-view").hidden=true;
+    renderGrid();window.scrollTo({top:0,behavior:"smooth"});
+  }
+  function showSeriesShelves() {
+    state.selectedCategory=null;state.page=1;
+    $("category-view").hidden=true;$("shelves-view").hidden=false;
+    renderSeriesShelves();window.scrollTo({top:0,behavior:"smooth"});
+  }
   function renderGrid() {
     state.pageSize = window.matchMedia("(min-width: 901px)").matches ? 35 : 30;
     const term = search.value.trim().toLocaleLowerCase("pt-BR");
-    const items = (state.index?.series || []).filter(s => s.title.toLocaleLowerCase("pt-BR").includes(term));
-    const totalPages = Math.max(1, Math.ceil(items.length / state.pageSize));
-    state.page = Math.min(state.page, totalPages);
-    const start = (state.page - 1) * state.pageSize;
-    const visible = items.slice(start, start + state.pageSize);
-    grid.innerHTML = visible.map(s => {
-      const image = s.poster ? '<img loading="lazy" src="'+safe(s.poster)+'" alt="Capa de '+safe(s.title)+'">' : '<div class="poster-fallback">'+safe(s.title.slice(0,1).toUpperCase())+'</div>';
-      const year = Number.isFinite(s.year) ? String(s.year) : "Ano não informado";
-      const rating = Number.isFinite(s.rating) ? '★ '+s.rating.toFixed(1) : "Nota não informada";
-      const genres = String(s.genres || "").split(",").map(g=>g.trim()).filter(Boolean).join(" · ");
-      const genreLine = genres ? '<p class="series-genres">'+safe(genres)+'</p>' : '<p class="series-genres">Gêneros não informados</p>';
-      return '<article class="series-card" data-id="'+safe(s.id)+'">'+image+'<h3>'+safe(s.title)+'</h3><p class="series-year-rating">'+safe(year)+' <span>·</span> '+safe(rating)+'</p>'+genreLine+'<p class="series-episodes">'+s.season_count+' temporadas · '+s.episode_count+' episódios</p></article>';
-    }).join("");
-    $("empty").hidden = items.length !== 0;
-    renderPagination(totalPages, items.length);
+    const group=getSeriesGroups("").find(g=>g.name===state.selectedCategory);
+    let items=(state.index?.series||[]).filter(s=>s.title.toLocaleLowerCase("pt-BR").includes(term));
+    if(state.selectedCategory==="Todas as séries"){} 
+    else if(state.selectedCategory?.startsWith("Lançamentos ")){const year=Number(state.selectedCategory.slice(12));items=items.filter(s=>s.year===year);}
+    else if(state.selectedCategory){items=items.filter(s=>seriesGenres(s).some(g=>g.toLocaleLowerCase("pt-BR")===state.selectedCategory.toLocaleLowerCase("pt-BR")));}
+    const totalPages=Math.max(1,Math.ceil(items.length/state.pageSize));
+    state.page=Math.min(state.page,totalPages);
+    const start=(state.page-1)*state.pageSize;
+    $("grid").innerHTML=items.slice(start,start+state.pageSize).map(createSeriesCard).join("");
+    $("category-title").textContent=state.selectedCategory||"Todas as séries";
+    $("category-status").textContent=items.length+(items.length===1?" série nesta seleção":" séries nesta seleção")+" · "+state.pageSize+" por página";
+    $("category-count").textContent=items.length.toLocaleString("pt-BR")+" séries";
+    $("empty").hidden=items.length!==0;
+    renderPagination(totalPages,items.length);
   }
   function renderPagination(totalPages, totalItems) {
     const nav = $("pagination");
@@ -200,19 +255,21 @@
     const play = video.play(); if (play?.catch) play.catch(() => {});
   }
   grid.addEventListener("click", e => { const card=e.target.closest(".series-card"); if(card) loadSeries(card.dataset.id); });
+  $("category-rows").addEventListener("click", e => { const card=e.target.closest(".series-card"); if(card) loadSeries(card.dataset.id); });
+  $("category-back").addEventListener("click", showSeriesShelves);
   $("seasons").addEventListener("click", e => { const b=e.target.closest("button[data-season]"); if(b) selectSeason(Number(b.dataset.season)); });
   $("episodes").addEventListener("click", e => { const b=e.target.closest("button[data-source]"); if(b) openPlayer(Number(b.dataset.episode),Number(b.dataset.source)); });
   $("back").addEventListener("click", () => { $("detail-view").hidden=true; $("catalog-view").hidden=false; state.current=null; });
   $("close-player").addEventListener("click", () => { $("video").pause(); saveSeriesProgress(true); $("video").removeAttribute("src"); $("video").load(); $("player").hidden=true; state.activePlayback=null; });
   $("player").addEventListener("click", e => { if(e.target === $("player")) $("close-player").click(); });
-  search.addEventListener("input", () => { state.page = 1; renderGrid(); });
+  search.addEventListener("input", () => { state.page=1; if(state.selectedCategory)renderGrid(); else renderSeriesShelves(); });
   let lastResponsivePageSize = state.pageSize;
   window.addEventListener("resize", () => {
     const nextPageSize = window.matchMedia("(min-width: 901px)").matches ? 35 : 30;
     if (nextPageSize !== lastResponsivePageSize) {
       lastResponsivePageSize = nextPageSize;
       state.page = 1;
-      renderGrid();
+      if(state.selectedCategory)renderGrid(); else renderSeriesShelves();
     }
   });
   $("pagination").addEventListener("click", e => {
@@ -236,7 +293,7 @@
       state.index.series=enrichAndSortSeries(state.index.series||[]);
       $("series-count").textContent = state.index.series_count.toLocaleString("pt-BR");
       $("episode-count").textContent = state.index.episode_count.toLocaleString("pt-BR");
-      renderGrid();
+      renderSeriesShelves();
       renderSeriesContinue();
       showCatalogStatus("Catálogo atualizado · "+state.index.source_count.toLocaleString("pt-BR")+" opções de reprodução");
     } catch (error) {
