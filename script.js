@@ -322,6 +322,12 @@ function openPlayer(movie) {
     tag.textContent = value;
     detailsMeta.append(tag);
   }
+  if (Number.isFinite(movie.rating)) {
+    const ratingTag = document.createElement("span");
+    ratingTag.className = "movie-rating";
+    ratingTag.textContent = "★ Nota " + movie.rating.toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+    detailsMeta.append(ratingTag);
+  }
   detailsDescription.textContent = "Buscando sinopse…";
   movieDetails.hidden = false;
   detailsPlay.hidden = false;
@@ -388,7 +394,11 @@ function createMovieCard(movie) {
   title.textContent = movie.title;
   const meta = document.createElement("span");
   meta.className = "movie-meta";
-  meta.textContent = [movie.year || "Ano não informado", movie.group].join(" • ");
+  const cardMeta = [movie.year || "Ano não informado", movie.group];
+  if (Number.isFinite(movie.rating)) {
+    cardMeta.push("★ " + movie.rating.toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}));
+  }
+  meta.textContent = cardMeta.filter(Boolean).join(" • ");
   info.append(title, meta);
   card.append(poster, info);
   card.addEventListener("click", () => openPlayer(movie));
