@@ -72,7 +72,11 @@
       const track=document.createElement("span");track.className="continue-series-track";
       const fill=document.createElement("i");fill.style.width=(item.duration>0?Math.min(100,item.position/item.duration*100):0)+"%";
       track.append(fill);info.append(title,episode,track);card.append(poster,info);
-      card.addEventListener("click",()=>loadSeries(series.id,item));grid.append(card);
+      card.addEventListener("click",()=>loadSeries(series.id,item));
+      const wrapper=document.createElement("div");wrapper.className="continue-series-item";
+      const remove=document.createElement("button");remove.type="button";remove.className="continue-remove";remove.textContent="×";remove.setAttribute("aria-label","Remover "+series.title+" de Continuar assistindo");remove.title="Remover da lista";
+      remove.addEventListener("click",event=>{event.stopPropagation();writeSeriesProgress(readSeriesProgress().filter(entry=>!(entry.seriesId===item.seriesId&&entry.season===item.season&&entry.episode===item.episode&&entry.url===item.url)));renderSeriesContinue();});
+      wrapper.append(card,remove);grid.append(wrapper);
     });
     section.hidden=grid.children.length===0;
   }
