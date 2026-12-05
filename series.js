@@ -105,7 +105,11 @@
     const visible = items.slice(start, start + state.pageSize);
     grid.innerHTML = visible.map(s => {
       const image = s.poster ? '<img loading="lazy" src="'+safe(s.poster)+'" alt="Capa de '+safe(s.title)+'">' : '<div class="poster-fallback">'+safe(s.title.slice(0,1).toUpperCase())+'</div>';
-      return '<article class="series-card" data-id="'+safe(s.id)+'">'+image+'<h3>'+safe(s.title)+'</h3><p>'+s.season_count+' temporadas · '+s.episode_count+' episódios</p></article>';
+      const year = Number.isFinite(s.year) ? String(s.year) : "Ano não informado";
+      const rating = Number.isFinite(s.rating) ? '★ '+s.rating.toFixed(1) : "Nota não informada";
+      const genres = String(s.genres || "").split(",").map(g=>g.trim()).filter(Boolean).join(" · ");
+      const genreLine = genres ? '<p class="series-genres">'+safe(genres)+'</p>' : '<p class="series-genres">Gêneros não informados</p>';
+      return '<article class="series-card" data-id="'+safe(s.id)+'">'+image+'<h3>'+safe(s.title)+'</h3><p class="series-year-rating">'+safe(year)+' <span>·</span> '+safe(rating)+'</p>'+genreLine+'<p class="series-episodes">'+s.season_count+' temporadas · '+s.episode_count+' episódios</p></article>';
     }).join("");
     $("empty").hidden = items.length !== 0;
     renderPagination(totalPages, items.length);
@@ -131,7 +135,10 @@
     if (!item) return;
     $("catalog-view").hidden = true; $("detail-view").hidden = false;
     $("detail-title").textContent = item.title;
-    $("detail-meta").textContent = item.season_count+" temporadas · "+item.episode_count+" episódios";
+    const detailYear=Number.isFinite(item.year)?String(item.year):"Ano não informado";
+    const detailRating=Number.isFinite(item.rating)?"★ "+item.rating.toFixed(1):"Nota não informada";
+    const detailGenres=String(item.genres||"").split(",").map(g=>g.trim()).filter(Boolean).join(" · ")||"Gêneros não informados";
+    $("detail-meta").textContent = detailYear+" · "+detailRating+" · "+detailGenres+" · "+item.season_count+" temporadas · "+item.episode_count+" episódios";
     $("poster").src = item.poster || ""; $("poster").hidden = !item.poster;
     $("seasons").innerHTML = ""; $("episodes").innerHTML = "<p>Carregando episódios desta série…</p>";
     state.current = item;
