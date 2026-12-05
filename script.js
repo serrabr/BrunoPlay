@@ -413,9 +413,15 @@ function openPlayer(movie) {
   detailsPoster.onerror = () => { detailsPoster.onerror = null; detailsPoster.src = fallbackPoster(); };
   detailsPoster.alt = "Pôster de " + movie.title;
   detailsMeta.innerHTML = "";
-  for (const value of [movie.year || "Ano não informado", movie.group || "Categoria não informada"]) {
+  const detailTags = [
+    { className: "detail-year", text: movie.year || "Ano não informado" },
+    ...(Number.isFinite(movie.rating) ? [{ className: "movie-rating", text: "★ " + movie.rating.toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) }] : []),
+    { className: "detail-genre", text: movie.group || "Gênero não informado" }
+  ];
+  for (const item of detailTags) {
     const tag = document.createElement("span");
-    tag.textContent = value;
+    tag.className = item.className;
+    tag.textContent = item.text;
     detailsMeta.append(tag);
   }
   detailsDescription.textContent = "Buscando sinopse…";
@@ -427,6 +433,7 @@ function openPlayer(movie) {
   document.body.style.overflow = "hidden";
   loadMovieSynopsis(movie);
 }
+
 function startPlayback() {
   if (!selectedMovie) return;
   movieDetails.hidden = true;
@@ -484,8 +491,17 @@ function createMovieCard(movie) {
   title.textContent = movie.title;
   const meta = document.createElement("span");
   meta.className = "movie-meta";
-  const ratingLabel = Number.isFinite(movie.rating) ? "★ " + movie.rating.toFixed(1).replace(".", ",") : "Sem avaliação";
-  meta.textContent = [ratingLabel, movie.year || "Ano não informado", movie.group].filter(Boolean).join(" • ");
+  const cardMeta = [
+    { className: "meta-year", text: movie.year || "Ano não informado" },
+    ...(Number.isFinite(movie.rating) ? [{ className: "meta-rating", text: "★ " + movie.rating.toLocaleString("pt-BR", {minimumFractionDigits: 1, maximumFractionDigits: 1}) }] : []),
+    ...(movie.group ? [{ className: "meta-genre", text: movie.group }] : [])
+  ];
+  for (const item of cardMeta) {
+    const tag = document.createElement("span");
+    tag.className = item.className;
+    tag.textContent = item.text;
+    meta.append(tag);
+  }
   info.append(title, meta);
   card.append(poster, info);
   card.addEventListener("click", () => openPlayer(movie));
@@ -494,6 +510,7 @@ function createMovieCard(movie) {
   });
   return card;
 }
+
 const CATEGORY_ORDER = [
   "Filmes - Aventura",
   "Filmes - Ação",
