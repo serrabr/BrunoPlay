@@ -127,3 +127,7 @@ footer{padding:27px clamp(20px,5vw,76px);background:#ffffff03;border-color:var(-
 .continue-series-card{width:100%;height:100%;padding-right:34px}
 .continue-series-item .continue-remove{position:absolute;top:5px;right:5px;z-index:2;width:25px;height:25px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:#2b2029;color:#fff;font:600 19px/1 Arial,sans-serif;cursor:pointer}
 .continue-series-item .continue-remove:hover{background:#b91d3d;border-color:var(--accent)}
+
+
+/* Metadados compactos dos episódios nas fileiras de séries */
+.series-card .series-episodes{font-size:10px;line-height:1.35;margin-top:3px;color:var(--muted)}

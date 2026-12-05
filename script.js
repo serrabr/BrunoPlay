@@ -96,26 +96,141 @@ function parseM3U(source) {
   }
   return items;
 }
-function sortByRatingAndYear(list) {
-  return [...list].sort((a, b) => {
-    const ratingA = Number.isFinite(a.rating) ? a.rating : -1;
-    const ratingB = Number.isFinite(b.rating) ? b.rating : -1;
-    if (ratingA !== ratingB) return ratingB - ratingA;
-    const yearA = Number.isFinite(a.year) ? a.year : 0;
-    const yearB = Number.isFinite(b.year) ? b.year : 0;
-    if (yearA !== yearB) return yearB - yearA;
-    return (a.order || 0) - (b.order || 0);
-  });
+let movieFichaIndex = new Map();
+let movieDetailsIndex = new Map();
+let moviePosterBase = "https://image.tmdb.org/t/p/w342";
+
+function normalizeCatalogTitle(value) {
+  return String(value || "").toLocaleLowerCase("pt-BR")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\(\d{4}\)/g, "")
+    .replace(/\b(legendado|dublado|dual audio|dual-audio|nacional|original)\b/gi, " ")
+    .replace(/\[[^\]]*\]/g, " ")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ").trim();
 }
 
-function sortNewest(list) {
+function metadataRows(source) {
+  return source.split(/\r?\n/)
+    .filter(line => line.trim() && !line.trim().startsWith("#") && !line.trim().startsWith("capa:"))
+    .map(line => line.split("\t"));
+}
+
+function parseFichaIndex(source) {
+  const index = new Map();
+  const base = source.match(/^capa:\s*(https?:\/\/\S+)/mi);
+  if (base) moviePosterBase = base[1].replace(/\/+$/, "");
+  for (const fields of metadataRows(source)) {
+    if (fields[0] !== "f" || fields.length < 5) continue;
+    const key = normalizeCatalogTitle(fields[1]);
+    if (!key) continue;
+    const item = {
+      tmdbId: fields[2] || "",
+      posterPath: fields[3] || "",
+      genres: fields[4] || ""
+    };
+    const previous = index.get(key);
+    if (!previous || (!previous.tmdbId && item.tmdbId) || (!previous.posterPath && item.posterPath)) {
+      index.set(key, item);
+    }
+  }
+  return index;
+}
+
+function parseDetailsIndex(source) {
+  const index = new Map();
+  for (const fields of metadataRows(source)) {
+    if (fields[0] !== "f" || fields.length < 6) continue;
+    const key = normalizeCatalogTitle(fields[1]);
+    if (!key) continue;
+    const numberOrNull = value => value && value.trim() !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
+    const item = {
+      year: numberOrNull(fields[2]),
+      rating: numberOrNull(fields[3]),
+      certification: (fields[4] || "").trim(),
+      popularity: numberOrNull(fields[5])
+    };
+    const list = index.get(key) || [];
+    list.push(item);
+    index.set(key, list);
+  }
+  return index;
+}
+
+function findMovieDetails(movie) {
+  const candidates = movieDetailsIndex.get(normalizeCatalogTitle(movie.title)) || [];
+  if (!candidates.length) return null;
+  if (movie.year !== null && movie.year !== undefined) {
+    const exactYear = candidates.find(item => item.year === movie.year);
+    if (exactYear) return exactYear;
+  }
+  return candidates.length === 1 ? candidates[0] : null;
+}
+
+function enrichMoviesFromMetadata(list) {
+  for (const movie of list) {
+    const key = normalizeCatalogTitle(movie.title);
+    const ficha = movieFichaIndex.get(key);
+    if (ficha) {
+      movie.tmdbId = ficha.tmdbId;
+      movie.genres = ficha.genres;
+      if (!isHttp(movie.logo) && ficha.posterPath) {
+        movie.logo = moviePosterBase + (ficha.posterPath.startsWith("/") ? ficha.posterPath : "/" + ficha.posterPath);
+      }
+    }
+    const details = findMovieDetails(movie);
+    if (details) {
+      if (details.year !== null) movie.year = details.year;
+      movie.rating = details.rating;
+      movie.certification = details.certification;
+      movie.popularity = details.popularity;
+    }
+  }
+}
+
+function markLegendadoDuplicates(list) {
+  const normalVersions = new Set();
+  const getPairKey = movie => normalizeCatalogTitle(movie.title) + "|" +
+    (movie.year !== null && movie.year !== undefined ? movie.year : "sem-ano");
+  for (const movie of list) {
+    const isLegendado = /\blegendad[oa]s?\b/i.test(movie.title);
+    if (!isLegendado) normalVersions.add(getPairKey(movie));
+  }
+  for (const movie of list) {
+    const isLegendado = /\blegendad[oa]s?\b/i.test(movie.title);
+    movie._legendadoComDublado = isLegendado && normalVersions.has(getPairKey(movie));
+  }
+}
+
+function sortByReleaseAndPopularity(list) {
   return [...list].sort((a, b) => {
-    if (a.year !== null && b.year !== null) return b.year - a.year || a.order - b.order;
-    if (a.year !== null) return -1;
-    if (b.year !== null) return 1;
+    if (a.year !== b.year) {
+      if (a.year !== null && b.year !== null) return b.year - a.year;
+      if (a.year !== null) return -1;
+      if (b.year !== null) return 1;
+    }
+    // A versão legendada fica depois das demais somente quando há versão dublada/normal do mesmo filme.
+    if (!!a._legendadoComDublado !== !!b._legendadoComDublado) {
+      return a._legendadoComDublado ? 1 : -1;
+    }
+    const pa = Number.isFinite(a.popularity) && a.popularity > 0 ? a.popularity : null;
+    const pb = Number.isFinite(b.popularity) && b.popularity > 0 ? b.popularity : null;
+    if (pa !== pb) {
+      if (pa === null) return 1;
+      if (pb === null) return -1;
+      return pb - pa;
+    }
+    const ra = Number.isFinite(a.rating) ? a.rating : null;
+    const rb = Number.isFinite(b.rating) ? b.rating : null;
+    if (ra !== rb) {
+      if (ra === null) return 1;
+      if (rb === null) return -1;
+      return rb - ra;
+    }
     return a.order - b.order;
   });
 }
+
 function isHttp(url) { return url.startsWith("https://") || url.startsWith("http://"); }
 function fallbackPoster() {
   return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 450'%3E%3Crect width='300' height='450' fill='%23171c26'/%3E%3Ctext x='150' y='225' fill='%23a8f05a' font-size='28' text-anchor='middle' font-family='Arial'%3EBRUNOPLAY%3C/text%3E%3C/svg%3E";
@@ -394,7 +509,7 @@ function normalizeCategory(value) {
 function getGroups(term = "") {
   const normalized = term.toLocaleLowerCase("pt-BR");
   if (normalized) {
-    const results = sortByRatingAndYear(movies.filter(movie =>
+    const results = sortByReleaseAndPopularity(movies.filter(movie =>
       movie.title.toLocaleLowerCase("pt-BR").includes(normalized)
     ));
     return results.length ? [{ name: "Filmes", items: results }] : [];
@@ -410,13 +525,13 @@ function getGroups(term = "") {
       .sort((a, b) => a.localeCompare(b, "pt-BR"))
   ];
   const groups = [];
-  const launches = sortByRatingAndYear(movies.filter(movie => movie.year === 2026));
+  const launches = sortByReleaseAndPopularity(movies.filter(movie => movie.year === 2026));
   if (launches.length) groups.push({ name: "Lançamentos 2026", items: launches });
   for (const group of ordered) {
-    const items = sortByRatingAndYear(movies.filter(movie => movie.group === group));
+    const items = sortByReleaseAndPopularity(movies.filter(movie => movie.group === group));
     if (items.length) groups.push({ name: group, items });
   }
-  if (movies.length) groups.push({ name: "Filmes", items: sortByRatingAndYear(movies) });
+  if (movies.length) groups.push({ name: "Filmes", items: sortByReleaseAndPopularity(movies) });
   return groups;
 }
 function closeGenreMenu() {
@@ -508,7 +623,7 @@ function renderPagination(totalPages, totalItems) {
 function renderCategoryPage() {
   if (!selectedCategory) return;
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
-  const all = sortByRatingAndYear(movies.filter(movie => {
+  const all = sortByReleaseAndPopularity(movies.filter(movie => {
     const belongs = selectedCategory === "Filmes" ||
       (selectedCategory === "Lançamentos 2026" ? movie.year === 2026 : movie.group === selectedCategory);
     return belongs && movie.title.toLocaleLowerCase("pt-BR").includes(term);
@@ -589,24 +704,28 @@ async function loadCatalog() {
     if (!response.ok) throw new Error("HTTP " + response.status);
     movies = parseM3U(await response.text());
     if (!movies.length) throw new Error("Lista sem entradas válidas");
-    try {
-      const metadataIndex = await loadTmdbIndex();
-      for (const movie of movies) {
-        const candidates = metadataIndex.cardByTitle.get("f|" + normalizeMovieText(movie.title)) || [];
-        const exact = movie.year ? candidates.find(item => item.year === movie.year) : null;
-        const metadata = exact || [...candidates].sort((a, b) =>
-          (b.rating ?? -1) - (a.rating ?? -1) || (b.year ?? 0) - (a.year ?? 0)
-        )[0];
-        if (metadata) {
-          movie.rating = metadata.rating;
-          movie.year = metadata.year || movie.year;
-          movie.tmdbId = metadata.id;
-        }
-      }
-    } catch (metadataError) {
-      console.warn("Não foi possível carregar avaliação e ano do catálogo; mantendo os dados da playlist:", metadataError);
+    const metadataResults = await Promise.allSettled([
+      fetch("./catalog-data/fichas.txt").then(response => {
+        if (!response.ok) throw new Error("fichas.txt: HTTP " + response.status);
+        return response.text();
+      }),
+      fetch("./catalog-data/detalhes.txt").then(response => {
+        if (!response.ok) throw new Error("detalhes.txt: HTTP " + response.status);
+        return response.text();
+      })
+    ]);
+    const fichasText = metadataResults[0].status === "fulfilled" ? metadataResults[0].value : "";
+    const detalhesText = metadataResults[1].status === "fulfilled" ? metadataResults[1].value : "";
+    if (fichasText) movieFichaIndex = parseFichaIndex(fichasText);
+    if (detalhesText) movieDetailsIndex = parseDetailsIndex(detalhesText);
+    if (!fichasText || !detalhesText) {
+      console.warn("Não foi possível carregar todos os metadados de fichas.txt e detalhes.txt; usando os dados disponíveis.");
+      if (metadataResults[0].status === "rejected") console.warn(metadataResults[0].reason);
+      if (metadataResults[1].status === "rejected") console.warn(metadataResults[1].reason);
     }
-    movies = sortByRatingAndYear(movies);
+    enrichMoviesFromMetadata(movies);
+    markLegendadoDuplicates(movies);
+    movies = sortByReleaseAndPopularity(movies);
     document.querySelector("#movie-count").textContent = movies.length.toLocaleString("pt-BR");
     defaultFeaturedMovie = movies.find(movie => movie.title.toLocaleLowerCase("pt-BR") === "a odisseia (2026)".toLocaleLowerCase("pt-BR")) || movies[0];
     setFeatured(defaultFeaturedMovie);
