@@ -3,7 +3,6 @@ name: Publicar BrunoPlay no GitHub Pages
 on:
   push:
     branches:
-      - main
       - integracao-sinopse-tmdb
   workflow_dispatch:
 
