@@ -185,12 +185,30 @@ function enrichMoviesFromMetadata(list) {
   }
 }
 
+function markLegendadoDuplicates(list) {
+  const normalVersions = new Set();
+  const getPairKey = movie => normalizeCatalogTitle(movie.title) + "|" +
+    (movie.year !== null && movie.year !== undefined ? movie.year : "sem-ano");
+  for (const movie of list) {
+    const isLegendado = /\\blegendad[oa]s?\\b/i.test(movie.title);
+    if (!isLegendado) normalVersions.add(getPairKey(movie));
+  }
+  for (const movie of list) {
+    const isLegendado = /\\blegendad[oa]s?\\b/i.test(movie.title);
+    movie._legendadoComDublado = isLegendado && normalVersions.has(getPairKey(movie));
+  }
+}
+
 function sortByReleaseAndPopularity(list) {
   return [...list].sort((a, b) => {
     if (a.year !== b.year) {
       if (a.year !== null && b.year !== null) return b.year - a.year;
       if (a.year !== null) return -1;
       if (b.year !== null) return 1;
+    }
+    // A versão legendada fica depois das demais somente quando há versão dublada/normal do mesmo filme.
+    if (!!a._legendadoComDublado !== !!b._legendadoComDublado) {
+      return a._legendadoComDublado ? 1 : -1;
     }
     const pa = Number.isFinite(a.popularity) && a.popularity > 0 ? a.popularity : null;
     const pb = Number.isFinite(b.popularity) && b.popularity > 0 ? b.popularity : null;
@@ -609,6 +627,7 @@ async function loadCatalog() {
       if (metadataResults[1].status === "rejected") console.warn(metadataResults[1].reason);
     }
     enrichMoviesFromMetadata(movies);
+    markLegendadoDuplicates(movies);
     movies = sortByReleaseAndPopularity(movies);
     document.querySelector("#movie-count").textContent = movies.length.toLocaleString("pt-BR");
     defaultFeaturedMovie = movies.find(movie => movie.title.toLocaleLowerCase("pt-BR") === "a odisseia (2026)".toLocaleLowerCase("pt-BR")) || movies[0];
