@@ -27,7 +27,7 @@ jobs:
       - name: Baixar fontes do catálogo
         uses: actions/checkout@v4
         with:
-          repository: bruno084-dev/Brunocanais
+          repository: serrabr/Brunocanais
           ref: main
           path: catalog-source
       - name: Preparar arquivos do catálogo
