@@ -1,4 +1,4 @@
-const PLAYLIST_URL="https://raw.githubusercontent.com/bruno084-dev/Brunocanais/main/CanaisBR.m3U";
+const PLAYLIST_URL="https://raw.githubusercontent.com/serrabr/Brunocanais/main/CanaisBR.m3U";
 const grid=document.querySelector("#channel-grid"),filters=document.querySelector("#category-filters"),video=document.querySelector("#tv-player");
 const placeholder=document.querySelector("#video-placeholder"),playingName=document.querySelector("#playing-name"),status=document.querySelector("#player-status"),message=document.querySelector("#player-message"),searchInput=document.querySelector("#channel-search");
 let epgPromise=null,epgPrograms=new Map(),epgChannelNames=new Map(),epgSelectedChannel=null,epgCurrentId=null,epgRequestToken=0;
