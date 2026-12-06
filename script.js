@@ -23,6 +23,7 @@ let featuredMovie = null;
 let defaultFeaturedMovie = null;
 let selectedCategory = null;
 let currentPage = 1;
+const movieFilters = {year:"", rating:""};
 const MOVIE_PROGRESS_KEY = "brunoplay.continue.movies.v1";
 let lastMovieProgressSave = 0;
 function readMovieProgress() {
@@ -638,14 +639,48 @@ function renderPagination(totalPages, totalItems) {
   if (last < totalPages) pages.push('<button data-page="'+totalPages+'">'+totalPages+'</button>');
   nav.innerHTML = '<button class="page-step" data-page="'+(currentPage-1)+'" '+(currentPage===1?'disabled':'')+'>‹ Anterior</button>'+pages.join("")+'<button class="page-step" data-page="'+(currentPage+1)+'" '+(currentPage===totalPages?'disabled':'')+'>Próxima ›</button>';
 }
+function populateMovieFilterYears() {
+  const select = document.querySelector("#movie-filter-year");
+  const years = [...new Set(movies.map(movie => movie.year).filter(Number.isFinite))].sort((a,b) => b-a);
+  select.innerHTML = '<option value="">Todos os anos</option>' + years.map(year => '<option value="'+year+'">'+year+'</option>').join("");
+  select.value = movieFilters.year;
+}
+function setupMovieFilters() {
+  const toggle = document.querySelector("#movie-filter-toggle"), panel = document.querySelector("#movie-filter-panel");
+  toggle.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute("aria-expanded", String(!panel.hidden));
+  });
+  document.querySelector("#movie-filter-year").addEventListener("change", event => { movieFilters.year=event.target.value;currentPage=1;renderCategoryPage(); });
+  document.querySelector("#movie-filter-rating").addEventListener("change", event => { movieFilters.rating=event.target.value;currentPage=1;renderCategoryPage(); });
+  document.querySelector("#movie-filter-reset").addEventListener("click", () => {
+    movieFilters.year="";movieFilters.rating="";
+    document.querySelector("#movie-filter-year").value="";
+    document.querySelector("#movie-filter-rating").value="";
+    currentPage=1;renderCategoryPage();
+  });
+}
+setupMovieFilters();
 function renderCategoryPage() {
   if (!selectedCategory) return;
+  populateMovieFilterYears();
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
-  const all = sortByReleaseAndPopularity(movies.filter(movie => {
+  let all = movies.filter(movie => {
     const belongs = selectedCategory === "Filmes" ||
       (selectedCategory === "Lançamentos 2026" ? movie.year === 2026 : movie.group === selectedCategory);
-    return belongs && movie.title.toLocaleLowerCase("pt-BR").includes(term);
-  }));
+    const yearMatches = !movieFilters.year || String(movie.year || "") === movieFilters.year;
+    return belongs && yearMatches && movie.title.toLocaleLowerCase("pt-BR").includes(term);
+  });
+  if (movieFilters.rating === "top") {
+    all = all.filter(movie => Number.isFinite(movie.rating) && movie.rating > 9)
+      .sort((a,b) => b.rating-a.rating || a.order-b.order);
+  } else if (movieFilters.rating) {
+    const minimum = Number(movieFilters.rating);
+    all = all.filter(movie => Number.isFinite(movie.rating) && movie.rating >= minimum)
+      .sort((a,b) => a.rating-b.rating || a.order-b.order);
+  } else {
+    all = sortByReleaseAndPopularity(all);
+  }
   const pageSize = getPageSize();
   const totalPages = Math.max(1, Math.ceil(all.length / pageSize));
   currentPage = Math.min(Math.max(1, currentPage), totalPages);
