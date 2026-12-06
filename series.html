@@ -27,6 +27,7 @@
     <section id="category-view" class="series-category-view" hidden>
       <button class="back" id="category-back">← Voltar às categorias</button>
       <div class="series-category-page-heading"><div><span class="eyebrow">CATÁLOGO POR CATEGORIA</span><h2 id="category-title">Todas as séries</h2><p id="category-status"></p></div><span id="category-count" class="series-category-count"></span></div>
+      <div class="catalog-filter-bar"><button type="button" class="catalog-filter-toggle" id="series-filter-toggle" aria-expanded="false">☷ <span>Filtrar</span></button><div class="catalog-filter-panel" id="series-filter-panel" hidden><label>Ano<select id="series-filter-year"><option value="">Todos os anos</option></select></label><label>Nota<select id="series-filter-rating"><option value="">Todas as notas</option><option value="6">6 ou mais · crescente</option><option value="7">7 ou mais · crescente</option><option value="8">8 ou mais · crescente</option><option value="top">Acima de 9 · melhores primeiro</option></select></label><button type="button" class="catalog-filter-reset" id="series-filter-reset">Limpar filtros</button></div></div>
       <div id="grid" class="grid"></div>
       <nav id="pagination" class="pagination" aria-label="Paginação do catálogo"></nav>
       <p id="empty" class="empty" hidden>Nenhuma série encontrada.</p>
