@@ -19,6 +19,7 @@
     <div class="section-head"><div><span class="eyebrow">BIBLIOTECA BRUNOPLAY</span><h2>Encontre sua série</h2><p id="status" role="status">Carregando o índice leve de séries…</p></div>
       <div class="catalog-counts"><div class="series-counter"><span class="counter-icon">▤</span><div><strong id="series-count">—</strong><span>séries disponíveis</span></div></div><div class="episode-counter"><strong id="episode-count">—</strong><span>episódios</span></div></div>
       <label class="search"><span>⌕</span><input id="search" type="search" placeholder="Buscar série…" autocomplete="off"></label></div>
+    <div class="catalog-filter-bar"><button type="button" class="catalog-filter-toggle" id="series-filter-toggle" aria-expanded="false">☷ <span>Filtrar séries</span></button><div class="catalog-filter-panel" id="series-filter-panel" hidden><label>Ano<select id="series-filter-year"><option value="">Todos os anos</option></select></label><label>Nota<select id="series-filter-rating"><option value="">Todas as notas</option><option value="6">6 ou mais · crescente</option><option value="7">7 ou mais · crescente</option><option value="8">8 ou mais · crescente</option><option value="top">Acima de 9 · melhores primeiro</option></select></label><button type="button" class="catalog-filter-reset" id="series-filter-reset">Limpar filtros</button></div></div>
     <section id="continue-series-section" class="continue-series-section" hidden aria-label="Continuar assistindo séries">
       <div class="continue-series-heading"><span class="eyebrow">SUA EXPERIÊNCIA</span><h3>Continuar assistindo</h3></div>
       <div id="continue-series-grid" class="continue-series-grid"></div>
@@ -27,7 +28,7 @@
     <section id="category-view" class="series-category-view" hidden>
       <button class="back" id="category-back">← Voltar às categorias</button>
       <div class="series-category-page-heading"><div><span class="eyebrow">CATÁLOGO POR CATEGORIA</span><h2 id="category-title">Todas as séries</h2><p id="category-status"></p></div><span id="category-count" class="series-category-count"></span></div>
-      <div class="catalog-filter-bar"><button type="button" class="catalog-filter-toggle" id="series-filter-toggle" aria-expanded="false">☷ <span>Filtrar</span></button><div class="catalog-filter-panel" id="series-filter-panel" hidden><label>Ano<select id="series-filter-year"><option value="">Todos os anos</option></select></label><label>Nota<select id="series-filter-rating"><option value="">Todas as notas</option><option value="6">6 ou mais · crescente</option><option value="7">7 ou mais · crescente</option><option value="8">8 ou mais · crescente</option><option value="top">Acima de 9 · melhores primeiro</option></select></label><button type="button" class="catalog-filter-reset" id="series-filter-reset">Limpar filtros</button></div></div>
+      
       <div id="grid" class="grid"></div>
       <nav id="pagination" class="pagination" aria-label="Paginação do catálogo"></nav>
       <p id="empty" class="empty" hidden>Nenhuma série encontrada.</p>
@@ -42,5 +43,5 @@
 </main>
 <footer><span class="brand"><span class="brand-mark">B</span><span>Bruno<span class="light">Play</span></span></span><span>Catálogo conectado ao Brunocanais.</span></footer>
 <div class="player" id="player" hidden><div class="player-panel"><div class="player-head"><div><span class="eyebrow">REPRODUZINDO NO BRUNOPLAY</span><h3 id="playing-title"></h3></div><button id="close-player" aria-label="Fechar">×</button></div><video id="video" controls playsinline preload="metadata"></video><p id="player-note">Se a fonte não iniciar, experimente outra opção de áudio/idioma.</p></div></div>
-<script src="series.js?v=fonte-brunocanais-v1"></script>
+<script src="series.js?v=filtro-home-v1"></script>
 </body></html>
