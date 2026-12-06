@@ -521,3 +521,8 @@ footer{padding-top:30px;padding-bottom:30px;background:linear-gradient(90deg,rgb
 .catalog-filter-reset{min-height:39px;padding:0 14px;border:1px solid #ffffff22;border-radius:8px;background:#ffffff08;color:#d0c8d0;font:600 11px "DM Sans",sans-serif;cursor:pointer}
 .catalog-filter-reset:hover{border-color:#ff7185;color:#fff}
 @media(max-width:600px){.catalog-filter-bar{justify-content:flex-start;margin:0 0 18px}.catalog-filter-panel{display:grid;grid-template-columns:1fr;gap:11px}.catalog-filter-panel label{min-width:0}.catalog-filter-reset{width:100%}}
+
+/* Painel de filtros em linha própria, abaixo do botão */
+.catalog-filter-bar{flex-direction:column;align-items:flex-end}
+.catalog-filter-panel{width:min(100%,620px)}
+@media(max-width:600px){.catalog-filter-bar{align-items:stretch}.catalog-filter-panel{width:100%}}
