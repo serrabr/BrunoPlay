@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const DATA_ROOT = "https://raw.githubusercontent.com/bruno084-dev/Brunocanais/main/catalog/";
+  const DATA_ROOT = "https://raw.githubusercontent.com/serrabr/Brunocanais/main/catalog/";
   const $ = (id) => document.getElementById(id);
   const state = { index: null, current: null, season: null, detailCache: new Map(), page: 1, pageSize: 30, currentData: null, activePlayback: null, selectedCategory: null };
   const SERIES_PROGRESS_KEY = "brunoplay.continue.series.v1";
@@ -320,8 +320,8 @@
       if (!response.ok) throw new Error("HTTP "+response.status);
       state.index = await response.json();
       const metadata = await Promise.allSettled([
-        fetch("https://raw.githubusercontent.com/bruno084-dev/Brunocanais/main/fichas.txt", {cache:"no-store"}).then(r => {if(!r.ok) throw new Error("fichas HTTP "+r.status); return r.text();}),
-        fetch("https://raw.githubusercontent.com/bruno084-dev/Brunocanais/main/detalhes.txt", {cache:"no-store"}).then(r => {if(!r.ok) throw new Error("detalhes HTTP "+r.status); return r.text();})
+        fetch("https://raw.githubusercontent.com/serrabr/Brunocanais/main/fichas.txt", {cache:"no-store"}).then(r => {if(!r.ok) throw new Error("fichas HTTP "+r.status); return r.text();}),
+        fetch("https://raw.githubusercontent.com/serrabr/Brunocanais/main/detalhes.txt", {cache:"no-store"}).then(r => {if(!r.ok) throw new Error("detalhes HTTP "+r.status); return r.text();})
       ]);
       if(metadata[0].status==="fulfilled") seriesFichaIndex=parseSeriesFichaIndex(metadata[0].value);
       if(metadata[1].status==="fulfilled") seriesDetailsIndex=parseSeriesDetailsIndex(metadata[1].value);
