@@ -2,7 +2,7 @@
   "use strict";
   const DATA_ROOT = "https://raw.githubusercontent.com/serrabr/Brunocanais/main/catalog/";
   const $ = (id) => document.getElementById(id);
-  const state = { index: null, current: null, season: null, detailCache: new Map(), page: 1, pageSize: 30, currentData: null, activePlayback: null, selectedCategory: null };
+  const state = { index: null, current: null, season: null, detailCache: new Map(), page: 1, pageSize: 30, currentData: null, activePlayback: null, selectedCategory: null, filters: {year:"",rating:""} };
   const SERIES_PROGRESS_KEY = "brunoplay.continue.series.v1";
   let lastSeriesProgressSave = 0;
   function readSeriesProgress() { try { const value=JSON.parse(localStorage.getItem(SERIES_PROGRESS_KEY)||"[]"); return Array.isArray(value)?value:[]; } catch { return []; } }
@@ -169,15 +169,43 @@
     $("category-view").hidden=true;$("shelves-view").hidden=false;
     renderSeriesShelves();window.scrollTo({top:0,behavior:"smooth"});
   }
+  function populateSeriesFilterYears() {
+    const select=$("series-filter-year");
+    const years=[...new Set((state.index?.series||[]).map(s=>s.year).filter(Number.isFinite))].sort((a,b)=>b-a);
+    select.innerHTML='<option value="">Todos os anos</option>'+years.map(year=>'<option value="'+year+'">'+year+'</option>').join("");
+    select.value=state.filters.year;
+  }
+  function setupSeriesFilters() {
+    const toggle=$("series-filter-toggle"),panel=$("series-filter-panel");
+    toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));});
+    $("series-filter-year").addEventListener("change",e=>{state.filters.year=e.target.value;state.page=1;renderGrid();});
+    $("series-filter-rating").addEventListener("change",e=>{state.filters.rating=e.target.value;state.page=1;renderGrid();});
+    $("series-filter-reset").addEventListener("click",()=>{
+      state.filters.year="";state.filters.rating="";
+      $("series-filter-year").value="";$("series-filter-rating").value="";
+      state.page=1;renderGrid();
+    });
+  }
+  setupSeriesFilters();
   function renderGrid() {
+    populateSeriesFilterYears();
     state.pageSize = window.matchMedia("(min-width: 901px)").matches ? 35 : 30;
     const term = search.value.trim().toLocaleLowerCase("pt-BR");
-    let items=(state.index?.series||[]).filter(s=>s.title.toLocaleLowerCase("pt-BR").includes(term));
+    let items=(state.index?.series||[]).filter(s=>{
+      const yearMatches=!state.filters.year||String(s.year||"")===state.filters.year;
+      return yearMatches&&s.title.toLocaleLowerCase("pt-BR").includes(term);
+    });
     if(!term){
       if(state.selectedCategory==="Todas as séries"){} 
       else if(state.selectedCategory==="Animes"){items=items.filter(isJapaneseAnime);}
       else if(state.selectedCategory?.startsWith("Lançamentos ")){const year=Number(state.selectedCategory.slice(12));items=items.filter(s=>s.year===year);}
       else if(state.selectedCategory){items=items.filter(s=>!isJapaneseAnime(s)&&seriesGenres(s).some(g=>g.toLocaleLowerCase("pt-BR")===state.selectedCategory.toLocaleLowerCase("pt-BR")));}
+    }
+    if(state.filters.rating==="top"){
+      items=items.filter(s=>Number.isFinite(s.rating)&&s.rating>9).sort((a,b)=>b.rating-a.rating);
+    }else if(state.filters.rating){
+      const minimum=Number(state.filters.rating);
+      items=items.filter(s=>Number.isFinite(s.rating)&&s.rating>=minimum).sort((a,b)=>a.rating-b.rating);
     }
     const totalPages=Math.max(1,Math.ceil(items.length/state.pageSize));
     state.page=Math.min(state.page,totalPages);
