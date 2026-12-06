@@ -651,13 +651,13 @@ function setupMovieFilters() {
     panel.hidden = !panel.hidden;
     toggle.setAttribute("aria-expanded", String(!panel.hidden));
   });
-  document.querySelector("#movie-filter-year").addEventListener("change", event => { movieFilters.year=event.target.value;currentPage=1;renderCategoryPage(); });
-  document.querySelector("#movie-filter-rating").addEventListener("change", event => { movieFilters.rating=event.target.value;currentPage=1;renderCategoryPage(); });
+  document.querySelector("#movie-filter-year").addEventListener("change", event => { movieFilters.year=event.target.value;currentPage=1;if(!selectedCategory)openCategory("Filmes");else renderCategoryPage(); });
+  document.querySelector("#movie-filter-rating").addEventListener("change", event => { movieFilters.rating=event.target.value;currentPage=1;if(!selectedCategory)openCategory("Filmes");else renderCategoryPage(); });
   document.querySelector("#movie-filter-reset").addEventListener("click", () => {
     movieFilters.year="";movieFilters.rating="";
     document.querySelector("#movie-filter-year").value="";
     document.querySelector("#movie-filter-rating").value="";
-    currentPage=1;renderCategoryPage();
+    currentPage=1;if(selectedCategory)renderCategoryPage();
   });
 }
 setupMovieFilters();
@@ -783,6 +783,7 @@ async function loadCatalog() {
     defaultFeaturedMovie = movies.find(movie => movie.title.toLocaleLowerCase("pt-BR") === "a odisseia (2026)".toLocaleLowerCase("pt-BR")) || movies[0];
     setFeatured(defaultFeaturedMovie);
     loadError.hidden = true;
+    populateMovieFilterYears();
     renderCategories();
     renderGenreMenu();
     renderMovieContinue();
