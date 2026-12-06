@@ -1,4 +1,4 @@
-const BRUNOCANAIS_RAW = "https://raw.githubusercontent.com/bruno084-dev/Brunocanais/main/";
+const BRUNOCANAIS_RAW = "https://raw.githubusercontent.com/serrabr/Brunocanais/main/";
 const PLAYLIST_URL = BRUNOCANAIS_RAW + "filmescombr.m3u";
 function getPageSize() { return window.matchMedia("(max-width: 700px)").matches ? 20 : 24; }
 const search = document.querySelector("#search");
