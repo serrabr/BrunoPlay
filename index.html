@@ -30,6 +30,8 @@
       </div><div class="featured-index">BRUNOPLAY <b>•</b> CINEMA EM CASA</div>
     </section>
 
+    <div class="catalog-filter-bar"><button type="button" class="catalog-filter-toggle" id="movie-filter-toggle" aria-expanded="false">☷ <span>Filtrar filmes</span></button><div class="catalog-filter-panel" id="movie-filter-panel" hidden><label>Ano<select id="movie-filter-year"><option value="">Todos os anos</option></select></label><label>Nota<select id="movie-filter-rating"><option value="">Todas as notas</option><option value="6">6 ou mais · crescente</option><option value="7">7 ou mais · crescente</option><option value="8">8 ou mais · crescente</option><option value="top">Acima de 9 · melhores primeiro</option></select></label><button type="button" class="catalog-filter-reset" id="movie-filter-reset">Limpar filtros</button></div></div>
+
     <section class="continue-section" id="continue-section" hidden aria-label="Continuar assistindo">
       <div class="continue-heading"><div><span class="eyebrow">SUA EXPERIÊNCIA</span><h2>Continuar assistindo</h2></div></div>
       <div class="continue-grid" id="continue-grid"></div>
@@ -43,7 +45,7 @@
     <section class="category-page" id="category-page" hidden>
       <button class="back-categories" id="back-categories" type="button">← Voltar às categorias</button>
       <div class="section-heading"><div><span class="eyebrow">CATÁLOGO POR CATEGORIA</span><h2 id="category-page-title">Categoria</h2><p id="category-page-status"></p></div><span class="count" id="category-page-count"></span></div>
-      <div class="catalog-filter-bar"><button type="button" class="catalog-filter-toggle" id="movie-filter-toggle" aria-expanded="false">☷ <span>Filtrar</span></button><div class="catalog-filter-panel" id="movie-filter-panel" hidden><label>Ano<select id="movie-filter-year"><option value="">Todos os anos</option></select></label><label>Nota<select id="movie-filter-rating"><option value="">Todas as notas</option><option value="6">6 ou mais · crescente</option><option value="7">7 ou mais · crescente</option><option value="8">8 ou mais · crescente</option><option value="top">Acima de 9 · melhores primeiro</option></select></label><button type="button" class="catalog-filter-reset" id="movie-filter-reset">Limpar filtros</button></div></div>
+      
       <div class="movie-grid" id="category-movie-grid" aria-live="polite"></div>
       <nav class="pagination" id="pagination" aria-label="Paginação do catálogo de filmes"></nav>
       <div class="empty-state" id="category-empty" hidden><span>⌕</span><h3>Nenhum título encontrado</h3><p>Tente buscar por outro nome.</p></div>
@@ -73,6 +75,6 @@
       </section>
     </div>
   </div>
-  <script src="script.js?v=fonte-brunocanais-v1"></script>
+  <script src="script.js?v=filtro-home-v1"></script>
 </body>
 </html>
