@@ -507,3 +507,17 @@ footer{padding-top:30px;padding-bottom:30px;background:linear-gradient(90deg,rgb
 .details-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:17px}
 .details-meta span{padding:7px 10px;font-size:11px}
 @media(max-width:700px){.movie-meta{gap:4px;margin-top:6px}.movie-meta span{font-size:8px;min-height:19px;padding:3px 5px}.details-meta{gap:6px;margin-bottom:11px}.details-meta span{font-size:10px;padding:6px 7px}}
+
+
+/* Filtros compartilhados de ano e avaliação — BrunoPlay */
+.catalog-filter-bar{position:relative;display:flex;justify-content:flex-end;margin:-8px 0 22px}
+.catalog-filter-toggle{display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:0 18px;border:1px solid rgba(255,49,85,.42);border-radius:999px;background:linear-gradient(135deg,rgba(255,49,85,.16),rgba(255,255,255,.035));color:#fff;font:700 12px "DM Sans",sans-serif;letter-spacing:.3px;cursor:pointer;box-shadow:0 7px 22px rgba(0,0,0,.2);transition:transform .18s,border-color .18s,background .18s}
+.catalog-filter-toggle:hover,.catalog-filter-toggle[aria-expanded="true"]{border-color:#ff3155;background:rgba(255,49,85,.2);transform:translateY(-1px)}
+.catalog-filter-panel{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(135deg,#17131c,#10131b);box-shadow:0 15px 40px #0007}
+.catalog-filter-panel[hidden]{display:none}
+.catalog-filter-panel label{display:grid;gap:7px;min-width:160px;color:#bdb5c0;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.catalog-filter-panel select{width:100%;min-height:39px;padding:0 32px 0 12px;border:1px solid #ffffff20;border-radius:8px;background:#0c0e15;color:#f7f5f6;font:500 12px "DM Sans",sans-serif;outline:none}
+.catalog-filter-panel select:focus{border-color:#ff7185;box-shadow:0 0 0 3px #ff31551c}
+.catalog-filter-reset{min-height:39px;padding:0 14px;border:1px solid #ffffff22;border-radius:8px;background:#ffffff08;color:#d0c8d0;font:600 11px "DM Sans",sans-serif;cursor:pointer}
+.catalog-filter-reset:hover{border-color:#ff7185;color:#fff}
+@media(max-width:600px){.catalog-filter-bar{justify-content:flex-start;margin:0 0 18px}.catalog-filter-panel{display:grid;grid-template-columns:1fr;gap:11px}.catalog-filter-panel label{min-width:0}.catalog-filter-reset{width:100%}}
