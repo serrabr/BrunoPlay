@@ -526,3 +526,9 @@ footer{padding-top:30px;padding-bottom:30px;background:linear-gradient(90deg,rgb
 .catalog-filter-bar{flex-direction:column;align-items:flex-end}
 .catalog-filter-panel{width:min(100%,620px)}
 @media(max-width:600px){.catalog-filter-bar{align-items:stretch}.catalog-filter-panel{width:100%}}
+
+
+/* Filtro da página inicial de filmes: posicionado junto ao cabeçalho do catálogo */
+#categorias > .catalog-filter-bar{margin:0 0 24px;align-items:flex-end}
+#categorias > .catalog-filter-bar .catalog-filter-panel{width:min(100%,620px)}
+@media(max-width:600px){#categorias > .catalog-filter-bar{align-items:stretch;margin:0 0 18px}}
