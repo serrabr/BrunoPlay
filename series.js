@@ -178,12 +178,12 @@
   function setupSeriesFilters() {
     const toggle=$("series-filter-toggle"),panel=$("series-filter-panel");
     toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));});
-    $("series-filter-year").addEventListener("change",e=>{state.filters.year=e.target.value;state.page=1;renderGrid();});
-    $("series-filter-rating").addEventListener("change",e=>{state.filters.rating=e.target.value;state.page=1;renderGrid();});
+    $("series-filter-year").addEventListener("change",e=>{state.filters.year=e.target.value;state.page=1;if(!state.selectedCategory)openSeriesCategory("Todas as séries");else renderGrid();});
+    $("series-filter-rating").addEventListener("change",e=>{state.filters.rating=e.target.value;state.page=1;if(!state.selectedCategory)openSeriesCategory("Todas as séries");else renderGrid();});
     $("series-filter-reset").addEventListener("click",()=>{
       state.filters.year="";state.filters.rating="";
       $("series-filter-year").value="";$("series-filter-rating").value="";
-      state.page=1;renderGrid();
+      state.page=1;if(state.selectedCategory)renderGrid();
     });
   }
   setupSeriesFilters();
@@ -356,6 +356,7 @@
       state.index.series=enrichAndSortSeries(state.index.series||[]);
       $("series-count").textContent = state.index.series_count.toLocaleString("pt-BR");
       $("episode-count").textContent = state.index.episode_count.toLocaleString("pt-BR");
+      populateSeriesFilterYears();
       renderSeriesShelves();
       renderSeriesContinue();
       showCatalogStatus("Catálogo atualizado · "+state.index.source_count.toLocaleString("pt-BR")+" opções de reprodução");
