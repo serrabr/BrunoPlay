@@ -25,6 +25,18 @@ let defaultFeaturedMovie = null;
 let selectedCategory = null;
 let currentPage = 1;
 const movieFilters = {year:"", rating:""};
+
+// Oculta versões 4K e todo o conteúdo da categoria Adulto sem remover os links da fonte.
+function isExcludedFromMovieCatalog(movie) {
+  const title = String(movie?.title || "");
+  const group = normalizeCategory(String(movie?.group || ""));
+  const is4K = /(?:^|[^a-z0-9])4\s?K(?:$|[^a-z0-9])/i.test(title);
+  const isAdultCategory = /adult[oa]s?/.test(group) || /adult[oa]s?/.test(normalizeCategory(title));
+  return is4K || isAdultCategory;
+}
+function getVisibleMovies() {
+  return movies.filter(movie => !isExcludedFromMovieCatalog(movie));
+}
 const MOVIE_PROGRESS_KEY = "brunoplay.continue.movies.v1";
 let lastMovieProgressSave = 0;
 function readMovieProgress() {
@@ -608,13 +620,14 @@ function normalizeCategory(value) {
 function getGroups(term = "") {
   const normalized = term.toLocaleLowerCase("pt-BR");
   if (normalized) {
-    const results = sortByReleaseAndPopularity(movies.filter(movie =>
+    const results = sortByReleaseAndPopularity(getVisibleMovies().filter(movie =>
       movie.title.toLocaleLowerCase("pt-BR").includes(normalized)
     ));
     return results.length ? [{ name: "Filmes", items: results }] : [];
   }
 
-  const available = [...new Set(movies.map(movie => movie.group))]
+  const catalogMovies = getVisibleMovies();
+  const available = [...new Set(catalogMovies.map(movie => movie.group))]
     .filter(group => normalizeCategory(group) !== "filmes");
   const orderedNames = CATEGORY_ORDER.map(normalizeCategory);
   const ordered = [
@@ -624,13 +637,13 @@ function getGroups(term = "") {
       .sort((a, b) => a.localeCompare(b, "pt-BR"))
   ];
   const groups = [];
-  const launches = sortByReleaseAndPopularity(movies.filter(movie => movie.year === 2026));
+  const launches = sortByReleaseAndPopularity(catalogMovies.filter(movie => movie.year === 2026));
   if (launches.length) groups.push({ name: "Lançamentos 2026", items: launches });
   for (const group of ordered) {
-    const items = sortByReleaseAndPopularity(movies.filter(movie => movie.group === group));
+    const items = sortByReleaseAndPopularity(catalogMovies.filter(movie => movie.group === group));
     if (items.length) groups.push({ name: group, items });
   }
-  if (movies.length) groups.push({ name: "Filmes", items: sortByReleaseAndPopularity(movies) });
+  if (catalogMovies.length) groups.push({ name: "Filmes", items: sortByReleaseAndPopularity(catalogMovies) });
   return groups;
 }
 function closeGenreMenu() {
@@ -721,7 +734,7 @@ function renderPagination(totalPages, totalItems) {
 }
 function populateMovieFilterYears() {
   const select = document.querySelector("#movie-filter-year");
-  const years = [...new Set(movies.map(movie => movie.year).filter(Number.isFinite))].sort((a,b) => b-a);
+  const years = [...new Set(getVisibleMovies().map(movie => movie.year).filter(Number.isFinite))].sort((a,b) => b-a);
   select.innerHTML = '<option value="">Todos os anos</option>' + years.map(year => '<option value="'+year+'">'+year+'</option>').join("");
   select.value = movieFilters.year;
 }
@@ -745,7 +758,7 @@ function renderCategoryPage() {
   if (!selectedCategory) return;
   populateMovieFilterYears();
   const term = search.value.trim().toLocaleLowerCase("pt-BR");
-  let all = movies.filter(movie => {
+  let all = getVisibleMovies().filter(movie => {
     const belongs = selectedCategory === "Filmes" ||
       (selectedCategory === "Lançamentos 2026" ? movie.year === 2026 : movie.group === selectedCategory);
     const yearMatches = !movieFilters.year || String(movie.year || "") === movieFilters.year;
@@ -877,8 +890,9 @@ async function loadCatalog() {
       movies.length.toLocaleString("pt-BR") + " filmes únicos; " +
       optionCount.toLocaleString("pt-BR") + " links de reprodução preservados.");
 
-    document.querySelector("#movie-count").textContent = movies.length.toLocaleString("pt-BR");
-    defaultFeaturedMovie = movies.find(movie => movie.title.toLocaleLowerCase("pt-BR") === "a odisseia (2026)".toLocaleLowerCase("pt-BR")) || movies[0];
+    const visibleMovies = getVisibleMovies();
+    document.querySelector("#movie-count").textContent = visibleMovies.length.toLocaleString("pt-BR");
+    defaultFeaturedMovie = visibleMovies.find(movie => movie.title.toLocaleLowerCase("pt-BR") === "a odisseia (2026)".toLocaleLowerCase("pt-BR")) || visibleMovies[0];
     setFeatured(defaultFeaturedMovie);
     loadError.hidden = true;
     populateMovieFilterYears();
