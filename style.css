@@ -576,3 +576,13 @@ footer{padding-top:30px;padding-bottom:30px;background:linear-gradient(90deg,rgb
 @media (max-width: 520px) {
   .source-option { align-items: flex-start; flex-direction: column; gap: 4px; }
 }
+
+
+/* Aviso e ação de reprodução externa para fontes HTTP ou fontes que falham no player interno */
+.external-playback-notice{margin:18px 0;padding:18px;border:1px solid rgba(255,129,149,.3);border-radius:12px;background:linear-gradient(135deg,rgba(255,90,120,.10),rgba(255,255,255,.025));color:#f4f5f7}
+.external-playback-notice[hidden]{display:none}
+.external-playback-notice strong{display:block;margin-bottom:8px;color:#ff9aaa;font:700 16px Outfit,sans-serif}
+.external-playback-notice p{margin:8px 0;color:#c9c4cc;font-size:13px;line-height:1.55}
+#external-playback-open{margin-top:10px;min-height:42px;padding:0 18px;border:0;border-radius:8px;background:linear-gradient(135deg,#ff7185,#ed244b);color:#fff;font:700 13px "DM Sans",sans-serif;cursor:pointer}
+#external-playback-open:hover{filter:brightness(1.08)}
+#video-player[hidden]{display:none}
