@@ -26,12 +26,13 @@ let selectedCategory = null;
 let currentPage = 1;
 const movieFilters = {year:"", rating:""};
 
-// Oculta completamente filmes adultos e 4K, independentemente da categoria ou do título.
+// Exclui por completo as categorias 4K, FILMES / 4K e FILMES / ADULTOS.
 function isExcludedFromMovieCatalog(movie) {
-  const title = normalizeCategory(String(movie?.title || ""));
-  const group = normalizeCategory(String(movie?.group || ""));
-  const text = title + " " + group;
-  return /4\\s*k/.test(text) || /adult/.test(text);
+  const title = String(movie?.title || "").toLocaleLowerCase("pt-BR");
+  const group = String(movie?.group || "").toLocaleLowerCase("pt-BR");
+  // Compacta espaços e separadores para reconhecer "4K", "4 K", "FILMES / 4K" etc.
+  const combined = (title + " " + group).replaceAll(" ", "").replaceAll("/", "").replaceAll("-", "");
+  return combined.includes("4k") || combined.includes("adult");
 }
 function getVisibleMovies() {
   return movies.filter(movie => !isExcludedFromMovieCatalog(movie));
@@ -627,7 +628,8 @@ function getGroups(term = "") {
 
   const catalogMovies = getVisibleMovies();
   const available = [...new Set(catalogMovies.map(movie => movie.group))]
-    .filter(group => normalizeCategory(group) !== "filmes");
+    .filter(group => normalizeCategory(group) !== "filmes" &&
+      !isExcludedFromMovieCatalog({ title: "", group }));
   const orderedNames = CATEGORY_ORDER.map(normalizeCategory);
   const ordered = [
     ...available.filter(group => orderedNames.includes(normalizeCategory(group)))
