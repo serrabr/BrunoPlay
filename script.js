@@ -26,13 +26,18 @@ let selectedCategory = null;
 let currentPage = 1;
 const movieFilters = {year:"", rating:""};
 
-// Exclui por completo as categorias 4K, FILMES / 4K e FILMES / ADULTOS.
+// Oculta categorias/títulos proibidos e filmes sem nenhum link de reprodução permitido.
+function isBlockedMoviePlaybackUrl(value) {
+  return String(value || "").trim().toLowerCase().endsWith(".m3u8?economy=1");
+}
 function isExcludedFromMovieCatalog(movie) {
   const title = String(movie?.title || "").toLocaleLowerCase("pt-BR");
   const group = String(movie?.group || "").toLocaleLowerCase("pt-BR");
   // Compacta espaços e separadores para reconhecer "4K", "4 K", "FILMES / 4K" etc.
   const combined = (title + " " + group).replaceAll(" ", "").replaceAll("/", "").replaceAll("-", "");
-  return combined.includes("4k") || combined.includes("adult");
+  const urls = Array.isArray(movie?.urls) && movie.urls.length ? movie.urls : [movie?.url];
+  const hasAllowedPlayback = urls.some(url => url && !isBlockedMoviePlaybackUrl(url));
+  return combined.includes("4k") || combined.includes("adult") || !hasAllowedPlayback;
 }
 function getVisibleMovies() {
   return movies.filter(movie => !isExcludedFromMovieCatalog(movie));
@@ -225,7 +230,11 @@ function mergeMovieSources(list) {
     const year = Number.isInteger(source.year) ? source.year : null;
     const identity = titleKey + "|" + (year === null ? "sem-ano" : String(year));
     const sourceUrls = Array.isArray(source.urls) ? source.urls : [source.url];
-    const validUrls = sourceUrls.filter(url => typeof url === "string" && /^https?:\/\//i.test(url));
+    const validUrls = sourceUrls.filter(url =>
+      typeof url === "string" &&
+      /^https?:\/\//i.test(url) &&
+      !isBlockedMoviePlaybackUrl(url)
+    );
     const existing = merged.get(identity);
 
     if (!existing) {
