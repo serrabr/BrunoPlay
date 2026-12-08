@@ -72,11 +72,16 @@ function renderMovieContinue() {
 }
 function cleanMovieSourceLabels(value) {
   return String(value || "")
-    .replace(/\s*\[(?:BASE|COMP|BASE\+COMP|L)\]\s*/gi, " ")
-    .replace(/\s*\[\d+\]\s*/g, " ")
+    // Marcadores internos e etiquetas técnicas não fazem parte do título.
+    .replace(/\s*\[(?:BASE|COMP|BASE\+COMP|L|DV|HDR|HDR10|HDR10\+|DOLBY\s*VISION|4K|UHD|FHD|FULL\s*HD|HD|LANÇAMENTO|LANCAMENTO)\]\s*/gi, " ")
+    .replace(/\s*\[(?:19\d{2}|20\d{2})\]\s*/g, " ")
+    .replace(/\b(?:4K|UHD|FHD|FULL\s*HD|HD|DV|HDR10\+?|DOLBY\s*VISION)\b/gi, " ")
+    .replace(/\bLANÇAMENTO\b|\bLANCAMENTO\b/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
+
+
 
 function parseM3U(source) {
   const items = [];
@@ -201,26 +206,58 @@ function enrichMoviesFromMetadata(list) {
 }
 
 function mergeMovieSources(list) {
-  const merged = new Map();
+  // Primeiro separa por título realmente normalizado.
+  const byTitle = new Map();
   for (const movie of list) {
     const titleKey = normalizeCatalogTitle(movie.title);
     if (!titleKey) continue;
-    const yearKey = Number.isInteger(movie.year) ? String(movie.year) : "sem-ano";
-    const key = titleKey + "|" + yearKey;
-    const existing = merged.get(key);
-    if (!existing) {
-      movie.urls = [...new Set((movie.urls || [movie.url]).filter(Boolean))];
-      movie.url = movie.urls[0] || movie.url;
-      merged.set(key, movie);
-      continue;
+    const bucket = byTitle.get(titleKey) || [];
+    bucket.push(movie);
+    byTitle.set(titleKey, bucket);
+  }
+
+  const result = [];
+  for (const [titleKey, bucket] of byTitle) {
+    const knownYears = [...new Set(bucket
+      .map(movie => Number.isInteger(movie.year) ? movie.year : null)
+      .filter(year => year !== null))];
+
+    // Entradas sem ano são incorporadas ao único ano conhecido.
+    // Se houver dois ou mais anos para o mesmo título, não mistura filmes diferentes.
+    const groups = new Map();
+    if (knownYears.length === 1) {
+      groups.set(String(knownYears[0]), bucket);
+    } else {
+      for (const movie of bucket) {
+        const yearKey = Number.isInteger(movie.year) ? String(movie.year) : "sem-ano";
+        const group = groups.get(yearKey) || [];
+        group.push(movie);
+        groups.set(yearKey, group);
+      }
     }
-    const candidates = movie.urls || [movie.url];
-    for (const url of candidates) {
-      if (url && !existing.urls.includes(url)) existing.urls.push(url);
+
+    for (const [yearKey, entries] of groups) {
+      // A primeira ocorrência continua sendo a principal: título, logo e metadados.
+      const ordered = [...entries].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      const primary = ordered[0];
+      const urls = [];
+      for (const entry of ordered) {
+        for (const url of (entry.urls || [entry.url])) {
+          if (url && !urls.includes(url)) urls.push(url);
+        }
+      }
+      primary.urls = urls;
+      primary.url = urls[0] || primary.url;
+      if (yearKey !== "sem-ano") primary.year = Number(yearKey);
+      // Título limpo, sem qualidade, origem ou rótulo de lançamento.
+      primary.title = cleanMovieSourceLabels(primary.title);
+      result.push(primary);
     }
   }
-  return [...merged.values()];
+  return result;
 }
+
+
 
 function markLegendadoDuplicates(list) {
   const normalVersions = new Set();
