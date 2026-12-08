@@ -544,25 +544,29 @@ function openPlayer(movie) {
   loadMovieSynopsis(movie);
 }
 
-function openHttpSourceExternally(url) {
+let externalPlaybackUrl = "";
+
+function showExternalPlaybackPrompt(url, reason = "") {
   if (!selectedMovie || !url) return;
+  externalPlaybackUrl = url;
   selectedMovie.activeUrl = url;
   video.pause();
   video.removeAttribute("src");
   video.load();
+  video.hidden = true;
   movieDetails.hidden = true;
   detailsPlay.hidden = true;
   playbackSection.hidden = false;
   playbackTitle.textContent = selectedMovie.title;
-  playerNote.textContent = "Esta fonte usa HTTP. Para evitar o bloqueio de conteúdo misto, ela será aberta fora do player do BrunoPlay.";
-  const link = document.createElement("a");
-  link.className = "player-external-link";
-  link.href = url;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
-  link.textContent = "Abrir esta fonte em uma nova aba";
-  playerNote.append(" ", link);
-  window.open(url, "_blank", "noopener,noreferrer");
+  const notice = document.querySelector("#external-playback-notice");
+  notice.hidden = false;
+  playerNote.textContent = reason || (url.startsWith("http://")
+    ? "Este link usa HTTP e não pode ser reproduzido com segurança dentro do BrunoPlay."
+    : "Esta fonte não iniciou no player interno e precisa ser aberta separadamente.");
+}
+
+function openHttpSourceExternally(url) {
+  showExternalPlaybackPrompt(url);
 }
 
 function startPlayback(url = selectedMovie?.url) {
@@ -576,21 +580,13 @@ function startPlayback(url = selectedMovie?.url) {
   detailsPlay.hidden = true;
   playbackSection.hidden = false;
   playbackTitle.textContent = selectedMovie.title;
+  document.querySelector("#external-playback-notice").hidden = true;
+  video.hidden = false;
   playerNote.textContent = "Carregando vídeo…";
   video.onerror = () => {
     const failedUrl = selectedMovie?.activeUrl || "";
-    playerNote.textContent = failedUrl.startsWith("http://")
-      ? "Esta fonte usa HTTP. Em páginas HTTPS, o navegador pode tentar convertê-la para HTTPS e bloquear a reprodução quando o servidor não oferece HTTPS."
-      : "Não foi possível reproduzir esta fonte. O servidor pode estar indisponível ou não aceitar reprodução incorporada.";
-    if (failedUrl) {
-      const externalLink = document.createElement("a");
-      externalLink.className = "player-external-link";
-      externalLink.href = failedUrl;
-      externalLink.target = "_blank";
-      externalLink.rel = "noopener noreferrer";
-      externalLink.textContent = "Abrir esta fonte em uma nova aba";
-      playerNote.append(" ", externalLink);
-    }
+    if (failedUrl) showExternalPlaybackPrompt(failedUrl,
+      "O player interno não conseguiu carregar esta fonte. Você pode tentar abri-la separadamente.");
   };
   video.src = selectedMovie.activeUrl;
   video.onloadedmetadata = () => {
@@ -609,6 +605,9 @@ function closePlayer() {
   video.pause();
   video.removeAttribute("src");
   video.load();
+  video.hidden = false;
+  document.querySelector("#external-playback-notice").hidden = true;
+  externalPlaybackUrl = "";
   modal.hidden = true;
   document.body.style.overflow = "";
 }
@@ -844,6 +843,10 @@ function renderCategoryPage() {
 }
 document.querySelector("#featured-play").addEventListener("click", () => { if (featuredMovie) openPlayer(featuredMovie); });
 document.querySelector("#close-player").addEventListener("click", closePlayer);
+document.querySelector("#external-playback-open").addEventListener("click", () => {
+  if (!externalPlaybackUrl) return;
+  window.open(externalPlaybackUrl, "_blank", "noopener,noreferrer");
+});
 detailsPlay.addEventListener("click", startPlayback);
 document.querySelector("#details-back").addEventListener("click", () => {
   video.pause();
