@@ -26,15 +26,12 @@ let selectedCategory = null;
 let currentPage = 1;
 const movieFilters = {year:"", rating:""};
 
-// Oculta filmes 4K pelo título OU pela categoria, e todo o conteúdo Adulto.
+// Oculta completamente filmes adultos e 4K, independentemente da categoria ou do título.
 function isExcludedFromMovieCatalog(movie) {
   const title = normalizeCategory(String(movie?.title || ""));
   const group = normalizeCategory(String(movie?.group || ""));
-  const is4K = /(?:^|[^a-z0-9])4\\s*k(?:$|[^a-z0-9])/.test(title) ||
-    /(?:^|[^a-z0-9])4\\s*k(?:$|[^a-z0-9])/.test(group);
-  const isAdult = /\\badult(?:o|a)?s?\\b/.test(title) ||
-    /\\badult(?:o|a)?s?\\b/.test(group);
-  return is4K || isAdult;
+  const text = title + " " + group;
+  return /4\\s*k/.test(text) || /adult/.test(text);
 }
 function getVisibleMovies() {
   return movies.filter(movie => !isExcludedFromMovieCatalog(movie));
@@ -63,7 +60,7 @@ function saveMovieProgress(force = false) {
 function renderMovieContinue() {
   const section = document.querySelector("#continue-section"), grid = document.querySelector("#continue-grid");
   if (!section || !grid) return;
-  const items = readMovieProgress().filter(item => item && item.url && item.position > 0);
+  const items = readMovieProgress().filter(item => item && item.url && item.position > 0 && !isExcludedFromMovieCatalog(item));
   grid.innerHTML = ""; section.hidden = items.length === 0;
   items.slice(0, 8).forEach(item => {
     const card = document.createElement("button"); card.type = "button"; card.className = "continue-card";
