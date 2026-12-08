@@ -1,5 +1,5 @@
 const BRUNOCANAIS_RAW = "https://raw.githubusercontent.com/serrabr/Brunocanais/main/";
-const PLAYLIST_URL = BRUNOCANAIS_RAW + "filmescombr.m3u";
+const PLAYLIST_PARTS = Array.from({length:10}, (_, index) => "filmes_parte_" + String(index + 1).padStart(2, "0") + ".m3u");
 function getPageSize() { return window.matchMedia("(max-width: 700px)").matches ? 20 : 24; }
 const search = document.querySelector("#search");
 const categoryRows = document.querySelector("#category-rows");
@@ -12,6 +12,7 @@ const playerTitle = document.querySelector("#player-title");
 const playerNote = document.querySelector("#player-note");
 const detailsPoster = document.querySelector("#details-poster");
 const detailsMeta = document.querySelector("#details-meta");
+const sourceOptions = document.querySelector("#source-options");
 const detailsDescription = document.querySelector("#details-description");
 const detailsPlay = document.querySelector("#details-play");
 const movieDetails = document.querySelector("#movie-details");
@@ -39,9 +40,10 @@ function saveMovieProgress(force = false) {
   const now = Date.now();
   if (!force && now - lastMovieProgressSave < 7000) return;
   lastMovieProgressSave = now;
-  const items = readMovieProgress().filter(item => item.url !== selectedMovie.url);
+  const progressUrl = selectedMovie.activeUrl || selectedMovie.url;
+  const items = readMovieProgress().filter(item => item.url !== progressUrl);
   if (Number.isFinite(video.duration) && video.duration > 0 && video.currentTime >= video.duration - 20) writeMovieProgress(items);
-  else { items.unshift({url:selectedMovie.url,title:selectedMovie.title,logo:selectedMovie.logo,year:selectedMovie.year,group:selectedMovie.group,position:video.currentTime,duration:Number.isFinite(video.duration)?video.duration:0,updated:now}); writeMovieProgress(items); }
+  else { items.unshift({url:progressUrl,title:selectedMovie.title,logo:selectedMovie.logo,year:selectedMovie.year,group:selectedMovie.group,position:video.currentTime,duration:Number.isFinite(video.duration)?video.duration:0,updated:now}); writeMovieProgress(items); }
   renderMovieContinue();
 }
 function renderMovieContinue() {
@@ -61,13 +63,21 @@ function renderMovieContinue() {
     const track = document.createElement("span"); track.className = "continue-progress";
     const fill = document.createElement("i"); fill.style.width = (item.duration > 0 ? Math.min(100,item.position/item.duration*100) : 0) + "%";
     track.append(fill); info.append(title,meta,track); card.append(poster,info);
-    card.addEventListener("click", () => { const movie = movies.find(candidate => candidate.url === item.url) || {title:item.title,url:item.url,logo:item.logo,year:item.year,group:item.group}; openPlayer(movie); startPlayback(); });
+    card.addEventListener("click", () => { const movie = movies.find(candidate => candidate.url === item.url || (candidate.urls || []).includes(item.url)) || {title:item.title,url:item.url,urls:[item.url],logo:item.logo,year:item.year,group:item.group}; openPlayer(movie); startPlayback(item.url); });
     const wrapper = document.createElement("div"); wrapper.className = "continue-item";
     const remove = document.createElement("button"); remove.type = "button"; remove.className = "continue-remove"; remove.textContent = "×"; remove.setAttribute("aria-label", "Remover " + item.title + " de Continuar assistindo"); remove.title = "Remover da lista";
     remove.addEventListener("click", event => { event.stopPropagation(); writeMovieProgress(readMovieProgress().filter(entry => entry.url !== item.url)); renderMovieContinue(); });
     wrapper.append(card, remove); grid.append(wrapper);
   });
 }
+function cleanMovieSourceLabels(value) {
+  return String(value || "")
+    .replace(/\s*\[(?:BASE|COMP|BASE\+COMP|L)\]\s*/gi, " ")
+    .replace(/\s*\[\d+\]\s*/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function parseM3U(source) {
   const items = [];
   let pendingInfo = null;
@@ -84,14 +94,15 @@ function parseM3U(source) {
       const match = info.match(new RegExp(name + '="([^"]*)"', "i"));
       return match ? match[1] : "";
     };
-    const displayTitle = rawTitle.replace(/\s*\[\d+\]\s*$/, "").trim();
-    const yearMatch = displayTitle.match(/\((19\d{2}|20\d{2})\)/);
+    const cleanTitle = cleanMovieSourceLabels(rawTitle) || cleanMovieSourceLabels(attr("tvg-name")) || "Sem título";
+    const yearMatch = (rawTitle + " " + attr("tvg-name")).match(/\((19\d{2}|20\d{2})\)/);
     items.push({
-      title: displayTitle || attr("tvg-name") || "Sem título",
+      title: cleanTitle,
       year: yearMatch ? Number(yearMatch[1]) : null,
       logo: attr("tvg-logo"),
-      group: (attr("group-title").trim() || "Outros"),
+      group: cleanMovieSourceLabels(attr("group-title")) || "Outros",
       url: line,
+      urls: [line],
       order: order++
     });
     pendingInfo = null;
@@ -103,11 +114,10 @@ let movieDetailsIndex = new Map();
 let moviePosterBase = "https://image.tmdb.org/t/p/w342";
 
 function normalizeCatalogTitle(value) {
-  return String(value || "").toLocaleLowerCase("pt-BR")
+  return cleanMovieSourceLabels(value).toLocaleLowerCase("pt-BR")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/\(\d{4}\)/g, "")
     .replace(/\b(legendado|dublado|dual audio|dual-audio|nacional|original)\b/gi, " ")
-    .replace(/\[[^\]]*\]/g, " ")
     .replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ").trim();
 }
@@ -188,6 +198,28 @@ function enrichMoviesFromMetadata(list) {
       movie.popularity = details.popularity;
     }
   }
+}
+
+function mergeMovieSources(list) {
+  const merged = new Map();
+  for (const movie of list) {
+    const titleKey = normalizeCatalogTitle(movie.title);
+    if (!titleKey) continue;
+    const yearKey = Number.isInteger(movie.year) ? String(movie.year) : "sem-ano";
+    const key = titleKey + "|" + yearKey;
+    const existing = merged.get(key);
+    if (!existing) {
+      movie.urls = [...new Set((movie.urls || [movie.url]).filter(Boolean))];
+      movie.url = movie.urls[0] || movie.url;
+      merged.set(key, movie);
+      continue;
+    }
+    const candidates = movie.urls || [movie.url];
+    for (const url of candidates) {
+      if (url && !existing.urls.includes(url)) existing.urls.push(url);
+    }
+  }
+  return [...merged.values()];
 }
 
 function markLegendadoDuplicates(list) {
@@ -410,6 +442,9 @@ async function loadMovieSynopsis(movie) {
 
 function openPlayer(movie) {
   selectedMovie = movie;
+  selectedMovie.urls = Array.isArray(movie.urls) && movie.urls.length ? movie.urls : [movie.url];
+  selectedMovie.url = selectedMovie.urls[0];
+  selectedMovie.activeUrl = selectedMovie.url;
   playerTitle.textContent = movie.title;
   detailsPoster.src = isHttp(movie.logo) ? movie.logo : fallbackPoster();
   detailsPoster.onerror = () => { detailsPoster.onerror = null; detailsPoster.src = fallbackPoster(); };
@@ -426,6 +461,28 @@ function openPlayer(movie) {
     tag.textContent = item.text;
     detailsMeta.append(tag);
   }
+  sourceOptions.innerHTML = "";
+  const hasAlternatives = selectedMovie.urls.length > 1;
+  sourceOptions.hidden = !hasAlternatives;
+  detailsPlay.hidden = hasAlternatives;
+  if (hasAlternatives) {
+    const heading = document.createElement("strong");
+    heading.className = "source-options-heading";
+    heading.textContent = "Escolha uma opção de reprodução";
+    sourceOptions.append(heading);
+    selectedMovie.urls.forEach((url, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "source-option";
+      const label = document.createElement("span");
+      label.textContent = "Opção " + (index + 1) + (index === 0 ? " · Principal" : " · Alternativa");
+      const hint = document.createElement("small");
+      hint.textContent = index === 0 ? "Primeiro link da lista" : "Link alternativo";
+      button.append(label, hint);
+      button.addEventListener("click", () => startPlayback(url));
+      sourceOptions.append(button);
+    });
+  }
   detailsDescription.textContent = "Buscando sinopse…";
   movieDetails.hidden = false;
   detailsPlay.hidden = false;
@@ -436,16 +493,17 @@ function openPlayer(movie) {
   loadMovieSynopsis(movie);
 }
 
-function startPlayback() {
+function startPlayback(url = selectedMovie?.url) {
   if (!selectedMovie) return;
+  selectedMovie.activeUrl = url || selectedMovie.url;
   movieDetails.hidden = true;
   detailsPlay.hidden = true;
   playbackSection.hidden = false;
   playbackTitle.textContent = selectedMovie.title;
   playerNote.textContent = "Carregando vídeo…";
-  video.src = selectedMovie.url;
+  video.src = selectedMovie.activeUrl;
   video.onloadedmetadata = () => {
-    const saved = readMovieProgress().find(item => item.url === selectedMovie?.url);
+    const saved = readMovieProgress().find(item => item.url === (selectedMovie?.activeUrl || selectedMovie?.url));
     if (saved && saved.position > 0 && saved.position < video.duration - 20) { video.currentTime = saved.position; playerNote.textContent = "Retomando de " + Math.floor(saved.position/60) + " min."; }
   };
   video.ontimeupdate = () => saveMovieProgress(false);
@@ -703,7 +761,9 @@ document.querySelector("#details-back").addEventListener("click", () => {
   video.load();
   playbackSection.hidden = true;
   movieDetails.hidden = false;
-  detailsPlay.hidden = false;
+  const hasAlternatives = (selectedMovie?.urls || []).length > 1;
+  sourceOptions.hidden = !hasAlternatives;
+  detailsPlay.hidden = hasAlternatives;
 });
 modal.addEventListener("click", event => { if (event.target === modal) closePlayer(); });
 document.addEventListener("keydown", event => { if (event.key === "Escape" && !modal.hidden) closePlayer(); });
@@ -753,16 +813,23 @@ categoryRows.addEventListener("focusout", event => {
 
 async function loadCatalog() {
   try {
-    const response = await fetch(PLAYLIST_URL, { cache: "no-store" });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    movies = parseM3U(await response.text());
-    if (!movies.length) throw new Error("Lista sem entradas válidas");
+    const playlistResponses = await Promise.all(PLAYLIST_PARTS.map(file =>
+      fetch(BRUNOCANAIS_RAW + file, { cache: "no-store" })
+    ));
+    const failedPlaylist = playlistResponses.findIndex(response => !response.ok);
+    if (failedPlaylist !== -1) {
+      throw new Error(PLAYLIST_PARTS[failedPlaylist] + " respondeu HTTP " + playlistResponses[failedPlaylist].status);
+    }
+    const playlistTexts = await Promise.all(playlistResponses.map(response => response.text()));
+    const sourceMovies = playlistTexts.flatMap(text => parseM3U(text));
+    if (!sourceMovies.length) throw new Error("As 10 listas não possuem entradas válidas");
+
     const metadataResults = await Promise.allSettled([
-      fetch(BRUNOCANAIS_RAW + "fichas.txt").then(response => {
+      fetch(BRUNOCANAIS_RAW + "fichas.txt", { cache: "no-store" }).then(response => {
         if (!response.ok) throw new Error("fichas.txt: HTTP " + response.status);
         return response.text();
       }),
-      fetch(BRUNOCANAIS_RAW + "detalhes.txt").then(response => {
+      fetch(BRUNOCANAIS_RAW + "detalhes.txt", { cache: "no-store" }).then(response => {
         if (!response.ok) throw new Error("detalhes.txt: HTTP " + response.status);
         return response.text();
       })
@@ -776,9 +843,18 @@ async function loadCatalog() {
       if (metadataResults[0].status === "rejected") console.warn(metadataResults[0].reason);
       if (metadataResults[1].status === "rejected") console.warn(metadataResults[1].reason);
     }
-    enrichMoviesFromMetadata(movies);
-    markLegendadoDuplicates(movies);
+
+    enrichMoviesFromMetadata(sourceMovies);
+    movies = mergeMovieSources(sourceMovies);
+    if (!movies.length) throw new Error("Nenhum filme válido após consolidar as fontes");
+
     movies = sortByReleaseAndPopularity(movies);
+    const sourceCount = sourceMovies.length;
+    const optionCount = movies.reduce((total, movie) => total + movie.urls.length, 0);
+    console.info("BrunoPlay: " + sourceCount.toLocaleString("pt-BR") + " entradas recebidas; " +
+      movies.length.toLocaleString("pt-BR") + " filmes únicos; " +
+      optionCount.toLocaleString("pt-BR") + " links de reprodução preservados.");
+
     document.querySelector("#movie-count").textContent = movies.length.toLocaleString("pt-BR");
     defaultFeaturedMovie = movies.find(movie => movie.title.toLocaleLowerCase("pt-BR") === "a odisseia (2026)".toLocaleLowerCase("pt-BR")) || movies[0];
     setFeatured(defaultFeaturedMovie);
@@ -788,7 +864,7 @@ async function loadCatalog() {
     renderGenreMenu();
     renderMovieContinue();
   } catch (error) {
-    console.error("Falha ao carregar a lista M3U:", error);
+    console.error("Falha ao carregar as 10 listas M3U:", error);
     loadError.hidden = false;
   }
 }
