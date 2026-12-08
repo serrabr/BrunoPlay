@@ -520,7 +520,7 @@ function openPlayer(movie) {
       const label = document.createElement("span");
       label.textContent = "Opção " + (index + 1) + (index === 0 ? " · Principal" : " · Alternativa");
       const hint = document.createElement("small");
-      hint.textContent = index === 0 ? "Primeiro link da lista" : "Link alternativo";
+      hint.textContent = (index === 0 ? "Primeiro link da lista" : "Link alternativo") + (url.startsWith("http://") ? " · HTTP (pode exigir abertura externa)" : " · HTTPS");
       button.append(label, hint);
       button.addEventListener("click", () => startPlayback(url));
       sourceOptions.append(button);
@@ -544,6 +544,21 @@ function startPlayback(url = selectedMovie?.url) {
   playbackSection.hidden = false;
   playbackTitle.textContent = selectedMovie.title;
   playerNote.textContent = "Carregando vídeo…";
+  video.onerror = () => {
+    const failedUrl = selectedMovie?.activeUrl || "";
+    playerNote.textContent = failedUrl.startsWith("http://")
+      ? "Esta fonte usa HTTP. Em páginas HTTPS, o navegador pode tentar convertê-la para HTTPS e bloquear a reprodução quando o servidor não oferece HTTPS."
+      : "Não foi possível reproduzir esta fonte. O servidor pode estar indisponível ou não aceitar reprodução incorporada.";
+    if (failedUrl) {
+      const externalLink = document.createElement("a");
+      externalLink.className = "player-external-link";
+      externalLink.href = failedUrl;
+      externalLink.target = "_blank";
+      externalLink.rel = "noopener noreferrer";
+      externalLink.textContent = "Abrir esta fonte em uma nova aba";
+      playerNote.append(" ", externalLink);
+    }
+  };
   video.src = selectedMovie.activeUrl;
   video.onloadedmetadata = () => {
     const saved = readMovieProgress().find(item => item.url === (selectedMovie?.activeUrl || selectedMovie?.url));
@@ -556,9 +571,6 @@ function startPlayback(url = selectedMovie?.url) {
   video.play().then(() => { playerNote.textContent = " "; }).catch(() => {
     playerNote.textContent = "Aperte play para tentar novamente. Se não funcionar, a fonte pode estar indisponível ou bloquear reprodução externa.";
   });
-  video.onerror = () => {
-    playerNote.textContent = "Não foi possível reproduzir esta fonte. O servidor pode estar fora do ar ou não permitir reprodução neste site.";
-  };
 }
 function closePlayer() {
   video.pause();
