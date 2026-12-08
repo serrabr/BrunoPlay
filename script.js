@@ -26,13 +26,15 @@ let selectedCategory = null;
 let currentPage = 1;
 const movieFilters = {year:"", rating:""};
 
-// Oculta versões 4K e todo o conteúdo da categoria Adulto sem remover os links da fonte.
+// Oculta filmes 4K pelo título OU pela categoria, e todo o conteúdo Adulto.
 function isExcludedFromMovieCatalog(movie) {
-  const title = String(movie?.title || "");
+  const title = normalizeCategory(String(movie?.title || ""));
   const group = normalizeCategory(String(movie?.group || ""));
-  const is4K = /(?:^|[^a-z0-9])4\s?K(?:$|[^a-z0-9])/i.test(title);
-  const isAdultCategory = /adult[oa]s?/.test(group) || /adult[oa]s?/.test(normalizeCategory(title));
-  return is4K || isAdultCategory;
+  const is4K = /(?:^|[^a-z0-9])4\\s*k(?:$|[^a-z0-9])/.test(title) ||
+    /(?:^|[^a-z0-9])4\\s*k(?:$|[^a-z0-9])/.test(group);
+  const isAdult = /\\badult(?:o|a)?s?\\b/.test(title) ||
+    /\\badult(?:o|a)?s?\\b/.test(group);
+  return is4K || isAdult;
 }
 function getVisibleMovies() {
   return movies.filter(movie => !isExcludedFromMovieCatalog(movie));
@@ -615,7 +617,7 @@ const CATEGORY_ORDER = [
   "Filmes - Thriller"
 ];
 function normalizeCategory(value) {
-  return value.trim().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  return String(value || "").trim().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
 }
 function getGroups(term = "") {
   const normalized = term.toLocaleLowerCase("pt-BR");
