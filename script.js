@@ -39,6 +39,11 @@ function isExcludedFromMovieCatalog(movie) {
   const hasAllowedPlayback = urls.some(url => url && !isBlockedMoviePlaybackUrl(url));
   return combined.includes("4k") || combined.includes("adult") || !hasAllowedPlayback;
 }
+function isExcludedMovieCategory(group) {
+  const value = String(group || "").toLocaleLowerCase("pt-BR")
+    .replaceAll(" ", "").replaceAll("/", "").replaceAll("-", "");
+  return value.includes("4k") || value.includes("adult");
+}
 function getVisibleMovies() {
   return movies.filter(movie => !isExcludedFromMovieCatalog(movie));
 }
@@ -678,7 +683,7 @@ function getGroups(term = "") {
   const catalogMovies = getVisibleMovies();
   const available = [...new Set(catalogMovies.map(movie => movie.group))]
     .filter(group => normalizeCategory(group) !== "filmes" &&
-      !isExcludedFromMovieCatalog({ title: "", group }));
+      !isExcludedMovieCategory(group));
   const orderedNames = CATEGORY_ORDER.map(normalizeCategory);
   const ordered = [
     ...available.filter(group => orderedNames.includes(normalizeCategory(group)))
