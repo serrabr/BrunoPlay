@@ -508,7 +508,7 @@ function startPlayback(url = selectedMovie?.url) {
   };
   video.ontimeupdate = () => saveMovieProgress(false);
   video.onpause = () => saveMovieProgress(true);
-  video.onended = () => { writeMovieProgress(readMovieProgress().filter(item => item.url !== selectedMovie?.url)); renderMovieContinue(); };
+  video.onended = () => { const finishedUrl = selectedMovie?.activeUrl || selectedMovie?.url; writeMovieProgress(readMovieProgress().filter(item => item.url !== finishedUrl)); renderMovieContinue(); };
   video.load();
   video.play().then(() => { playerNote.textContent = " "; }).catch(() => {
     playerNote.textContent = "Aperte play para tentar novamente. Se não funcionar, a fonte pode estar indisponível ou bloquear reprodução externa.";
@@ -814,7 +814,7 @@ categoryRows.addEventListener("focusout", event => {
 async function loadCatalog() {
   try {
     const playlistResponses = await Promise.all(PLAYLIST_PARTS.map(file =>
-      fetch(BRUNOCANAIS_RAW + file, { cache: "no-store" })
+      fetch(BRUNOCANAIS_RAW + file)
     ));
     const failedPlaylist = playlistResponses.findIndex(response => !response.ok);
     if (failedPlaylist !== -1) {
