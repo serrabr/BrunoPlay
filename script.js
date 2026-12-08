@@ -522,7 +522,10 @@ function openPlayer(movie) {
       const hint = document.createElement("small");
       hint.textContent = (index === 0 ? "Primeiro link da lista" : "Link alternativo") + (url.startsWith("http://") ? " · HTTP (pode exigir abertura externa)" : " · HTTPS");
       button.append(label, hint);
-      button.addEventListener("click", () => startPlayback(url));
+      button.addEventListener("click", () => {
+        if (url.startsWith("http://")) openHttpSourceExternally(url);
+        else startPlayback(url);
+      });
       sourceOptions.append(button);
     });
   }
@@ -536,8 +539,33 @@ function openPlayer(movie) {
   loadMovieSynopsis(movie);
 }
 
+function openHttpSourceExternally(url) {
+  if (!selectedMovie || !url) return;
+  selectedMovie.activeUrl = url;
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  movieDetails.hidden = true;
+  detailsPlay.hidden = true;
+  playbackSection.hidden = false;
+  playbackTitle.textContent = selectedMovie.title;
+  playerNote.textContent = "Esta fonte usa HTTP. Para evitar o bloqueio de conteúdo misto, ela será aberta fora do player do BrunoPlay.";
+  const link = document.createElement("a");
+  link.className = "player-external-link";
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = "Abrir esta fonte em uma nova aba";
+  playerNote.append(" ", link);
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
 function startPlayback(url = selectedMovie?.url) {
   if (!selectedMovie) return;
+  if (typeof url === "string" && url.startsWith("http://")) {
+    openHttpSourceExternally(url);
+    return;
+  }
   selectedMovie.activeUrl = url || selectedMovie.url;
   movieDetails.hidden = true;
   detailsPlay.hidden = true;
