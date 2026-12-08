@@ -114,10 +114,12 @@ let movieDetailsIndex = new Map();
 let moviePosterBase = "https://image.tmdb.org/t/p/w342";
 
 function normalizeCatalogTitle(value) {
-  return cleanMovieSourceLabels(value).toLocaleLowerCase("pt-BR")
+  return cleanMovieSourceLabels(value)
+    .replace(/\s*\((?:19\d{2}|20\d{2})\)\s*/g, " ")
+    .replace(/\s*\((?:dublado|legendado|dual[\s-]*audio|nacional|original)\)\s*/gi, " ")
+    .toLocaleLowerCase("pt-BR")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .replace(/\(\d{4}\)/g, "")
-    .replace(/\b(legendado|dublado|dual audio|dual-audio|nacional|original)\b/gi, " ")
+    .replace(/\[[^\]]*\]/g, " ")
     .replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ").trim();
 }
@@ -202,23 +204,43 @@ function enrichMoviesFromMetadata(list) {
 
 function mergeMovieSources(list) {
   const merged = new Map();
-  for (const movie of list) {
-    const titleKey = normalizeCatalogTitle(movie.title);
+
+  for (const source of list) {
+    const titleKey = normalizeCatalogTitle(source.title);
     if (!titleKey) continue;
-    const yearKey = Number.isInteger(movie.year) ? String(movie.year) : "sem-ano";
-    const key = titleKey + "|" + yearKey;
-    const existing = merged.get(key);
+
+    // O ano faz parte da identidade: filmes homônimos de anos diferentes nunca se misturam.
+    const year = Number.isInteger(source.year) ? source.year : null;
+    const identity = titleKey + "|" + (year === null ? "sem-ano" : String(year));
+    const sourceUrls = Array.isArray(source.urls) ? source.urls : [source.url];
+    const validUrls = sourceUrls.filter(url => typeof url === "string" && /^https?:\/\//i.test(url));
+    const existing = merged.get(identity);
+
     if (!existing) {
-      movie.urls = [...new Set((movie.urls || [movie.url]).filter(Boolean))];
-      movie.url = movie.urls[0] || movie.url;
-      merged.set(key, movie);
+      const urls = [...new Set(validUrls)];
+      if (!urls.length) continue;
+      merged.set(identity, {
+        ...source,
+        year,
+        urls,
+        // O primeiro endereço permanece como padrão e cada alternativa fica anexada ao card.
+        url: urls[0]
+      });
       continue;
     }
-    const candidates = movie.urls || [movie.url];
-    for (const url of candidates) {
-      if (url && !existing.urls.includes(url)) existing.urls.push(url);
+
+    for (const url of validUrls) {
+      if (!existing.urls.includes(url)) existing.urls.push(url);
     }
+    // Completa dados ausentes sem sobrescrever informações já encontradas.
+    if (!existing.logo && source.logo) existing.logo = source.logo;
+    if (!existing.group && source.group) existing.group = source.group;
+    if (!existing.tmdbId && source.tmdbId) existing.tmdbId = source.tmdbId;
+    if (!existing.genres && source.genres) existing.genres = source.genres;
+    if (!Number.isFinite(existing.rating) && Number.isFinite(source.rating)) existing.rating = source.rating;
+    if (!existing.popularity && source.popularity) existing.popularity = source.popularity;
   }
+
   return [...merged.values()];
 }
 
