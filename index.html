@@ -72,13 +72,8 @@
       <button class="details-play" id="details-play" type="button">▶ <span>Assistir agora</span></button>
       <section class="playback-section" id="playback-section" hidden>
         <div class="playback-heading"><strong id="playback-title"></strong><button class="details-back" id="details-back" type="button">← Voltar aos detalhes</button></div>
-        <div class="external-playback-notice" id="external-playback-notice" hidden>
-          <strong>Reprodução externa</strong>
-          <p id="player-note">Este filme será aberto em uma nova aba.</p>
-          <p>Caso o vídeo não carregue, desative o AdBlock temporariamente para o BrunoPlay ou adicione o site à lista de permissões e tente novamente.</p>
-          <button type="button" id="external-playback-open">Continuar para assistir</button>
-        </div>
         <video id="video-player" controls playsinline preload="metadata"></video>
+        <p class="player-note" id="player-note">Se a reprodução não iniciar, a fonte pode estar indisponível ou não permitir acesso pelo navegador.</p>
       </section>
     </div>
   </div>
