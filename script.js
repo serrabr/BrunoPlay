@@ -804,7 +804,7 @@ function renderCategoryPage() {
 }
 document.querySelector("#featured-play").addEventListener("click", () => { if (featuredMovie) openPlayer(featuredMovie); });
 document.querySelector("#close-player").addEventListener("click", closePlayer);
-detailsPlay.addEventListener("click", startPlayback);
+detailsPlay.addEventListener("click", () => startPlayback());
 document.querySelector("#details-back").addEventListener("click", () => {
   video.pause();
   video.removeAttribute("src");
