@@ -525,12 +525,9 @@ function openPlayer(movie) {
       const label = document.createElement("span");
       label.textContent = "Opção " + (index + 1) + (index === 0 ? " · Principal" : " · Alternativa");
       const hint = document.createElement("small");
-      hint.textContent = (index === 0 ? "Primeiro link da lista" : "Link alternativo") + (url.startsWith("http://") ? " · HTTP (pode exigir abertura externa)" : " · HTTPS");
+      hint.textContent = index === 0 ? "Primeiro link da lista" : "Link alternativo";
       button.append(label, hint);
-      button.addEventListener("click", () => {
-        if (url.startsWith("http://")) openHttpSourceExternally(url);
-        else startPlayback(url);
-      });
+      button.addEventListener("click", () => startPlayback(url));
       sourceOptions.append(button);
     });
   }
@@ -544,49 +541,16 @@ function openPlayer(movie) {
   loadMovieSynopsis(movie);
 }
 
-let externalPlaybackUrl = "";
-
-function showExternalPlaybackPrompt(url, reason = "") {
-  if (!selectedMovie || !url) return;
-  externalPlaybackUrl = url;
-  selectedMovie.activeUrl = url;
-  video.pause();
-  video.removeAttribute("src");
-  video.load();
-  video.hidden = true;
-  movieDetails.hidden = true;
-  detailsPlay.hidden = true;
-  playbackSection.hidden = false;
-  playbackTitle.textContent = selectedMovie.title;
-  const notice = document.querySelector("#external-playback-notice");
-  notice.hidden = false;
-  playerNote.textContent = reason || (url.startsWith("http://")
-    ? "Este link usa HTTP e não pode ser reproduzido com segurança dentro do BrunoPlay."
-    : "Esta fonte não iniciou no player interno e precisa ser aberta separadamente.");
-}
-
-function openHttpSourceExternally(url) {
-  showExternalPlaybackPrompt(url);
-}
-
 function startPlayback(url = selectedMovie?.url) {
   if (!selectedMovie) return;
-  if (typeof url === "string" && url.startsWith("http://")) {
-    openHttpSourceExternally(url);
-    return;
-  }
   selectedMovie.activeUrl = url || selectedMovie.url;
   movieDetails.hidden = true;
   detailsPlay.hidden = true;
   playbackSection.hidden = false;
   playbackTitle.textContent = selectedMovie.title;
-  document.querySelector("#external-playback-notice").hidden = true;
-  video.hidden = false;
   playerNote.textContent = "Carregando vídeo…";
   video.onerror = () => {
-    const failedUrl = selectedMovie?.activeUrl || "";
-    if (failedUrl) showExternalPlaybackPrompt(failedUrl,
-      "O player interno não conseguiu carregar esta fonte. Você pode tentar abri-la separadamente.");
+    playerNote.textContent = "Não foi possível reproduzir esta fonte. O servidor pode estar fora do ar ou não permitir reprodução neste site.";
   };
   video.src = selectedMovie.activeUrl;
   video.onloadedmetadata = () => {
@@ -598,16 +562,13 @@ function startPlayback(url = selectedMovie?.url) {
   video.onended = () => { const finishedUrl = selectedMovie?.activeUrl || selectedMovie?.url; writeMovieProgress(readMovieProgress().filter(item => item.url !== finishedUrl)); renderMovieContinue(); };
   video.load();
   video.play().then(() => { playerNote.textContent = " "; }).catch(() => {
-    playerNote.textContent = "Aperte play para tentar novamente. Se não funcionar, a fonte pode estar indisponível ou bloquear reprodução externa.";
+    playerNote.textContent = "Aperte play para tentar novamente. Se não funcionar, a fonte pode estar indisponível ou bloquear reprodução neste site.";
   });
 }
 function closePlayer() {
   video.pause();
   video.removeAttribute("src");
   video.load();
-  video.hidden = false;
-  document.querySelector("#external-playback-notice").hidden = true;
-  externalPlaybackUrl = "";
   modal.hidden = true;
   document.body.style.overflow = "";
 }
@@ -843,10 +804,6 @@ function renderCategoryPage() {
 }
 document.querySelector("#featured-play").addEventListener("click", () => { if (featuredMovie) openPlayer(featuredMovie); });
 document.querySelector("#close-player").addEventListener("click", closePlayer);
-document.querySelector("#external-playback-open").addEventListener("click", () => {
-  if (!externalPlaybackUrl) return;
-  window.open(externalPlaybackUrl, "_blank", "noopener,noreferrer");
-});
 detailsPlay.addEventListener("click", startPlayback);
 document.querySelector("#details-back").addEventListener("click", () => {
   video.pause();
