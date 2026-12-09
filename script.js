@@ -1,5 +1,5 @@
 const BRUNOCANAIS_RAW = "https://raw.githubusercontent.com/serrabr/Brunocanais/main/";
-const PLAYLIST_PARTS = Array.from({length:10}, (_, index) => "filmes_parte_" + String(index + 1).padStart(2, "0") + ".m3u");
+const PLAYLIST_URL = BRUNOCANAIS_RAW + "filmescombr.m3u";
 function getPageSize() { return window.matchMedia("(max-width: 700px)").matches ? 20 : 24; }
 const search = document.querySelector("#search");
 const categoryRows = document.querySelector("#category-rows");
@@ -906,16 +906,10 @@ categoryRows.addEventListener("focusout", event => {
 
 async function loadCatalog() {
   try {
-    const playlistResponses = await Promise.all(PLAYLIST_PARTS.map(file =>
-      fetch(BRUNOCANAIS_RAW + file)
-    ));
-    const failedPlaylist = playlistResponses.findIndex(response => !response.ok);
-    if (failedPlaylist !== -1) {
-      throw new Error(PLAYLIST_PARTS[failedPlaylist] + " respondeu HTTP " + playlistResponses[failedPlaylist].status);
-    }
-    const playlistTexts = await Promise.all(playlistResponses.map(response => response.text()));
-    const sourceMovies = playlistTexts.flatMap(text => parseM3U(text));
-    if (!sourceMovies.length) throw new Error("As 10 listas não possuem entradas válidas");
+    const response = await fetch(PLAYLIST_URL, { cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    movies = parseM3U(await response.text());
+    if (!movies.length) throw new Error("Lista sem entradas válidas");
 
     const metadataResults = await Promise.allSettled([
       fetch(BRUNOCANAIS_RAW + "fichas.txt", { cache: "no-store" }).then(response => {
@@ -937,16 +931,9 @@ async function loadCatalog() {
       if (metadataResults[1].status === "rejected") console.warn(metadataResults[1].reason);
     }
 
-    enrichMoviesFromMetadata(sourceMovies);
-    movies = mergeMovieSources(sourceMovies);
-    if (!movies.length) throw new Error("Nenhum filme válido após consolidar as fontes");
-
+    enrichMoviesFromMetadata(movies);
+    markLegendadoDuplicates(movies);
     movies = sortByReleaseAndPopularity(movies);
-    const sourceCount = sourceMovies.length;
-    const optionCount = movies.reduce((total, movie) => total + movie.urls.length, 0);
-    console.info("BrunoPlay: " + sourceCount.toLocaleString("pt-BR") + " entradas recebidas; " +
-      movies.length.toLocaleString("pt-BR") + " filmes únicos; " +
-      optionCount.toLocaleString("pt-BR") + " links de reprodução preservados.");
 
     const visibleMovies = getVisibleMovies();
     document.querySelector("#movie-count").textContent = visibleMovies.length.toLocaleString("pt-BR");
@@ -958,7 +945,7 @@ async function loadCatalog() {
     renderGenreMenu();
     renderMovieContinue();
   } catch (error) {
-    console.error("Falha ao carregar as 10 listas M3U:", error);
+    console.error("Falha ao carregar a lista M3U:", error);
     loadError.hidden = false;
   }
 }
